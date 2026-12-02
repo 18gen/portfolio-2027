@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# portfolio-2027
 
-## Getting Started
+Gen Ichihashi's portfolio. The home page is an **interactive biography**: drag any word up or down to weight it, then drag the caret at the end of the text to write the next words with those weights (left erases). Changing a weight never rewrites text that is already there.
 
-First, run the development server:
+## Setup
+
+Requires Node 24 (see `.nvmrc`).
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | |
+| --- | --- |
+| `npm run dev` | Dev server on http://localhost:3000 |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint (Next.js + React Compiler rules) |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Vitest |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui on Base UI.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Layout
 
-## Learn More
+```
+src/
+  app/                 page, layout, global styles and theme tokens, favicon
+  components/ui/       shadcn components (regenerate with `npx shadcn add`)
+  hooks/               generic React hooks (pointer drag, anchored overlays, media queries, …)
+  features/
+    bio/
+      model/           pure logic, no React: text, weights, generator, reducer (+ tests)
+      hooks/           word, caret and first-visit demo behaviour
+      components/      the biography UI
+      constants.ts     copy and tuning values
+    profile/           name, headline, photo and social links
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Editing
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Profile** (name, headline, links): `src/features/profile/profile.ts`. The photo is `public/profile.jpg`.
+- **Biography text**: `src/features/bio/model/content.ts`. `SEED_TEXT` is the fixed first sentence; `CANDIDATES` are the sentences the generator can write.
+- **Copy and feel** (labels, drag distances, timings): `src/features/bio/constants.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Generation
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Words come from a `Generator` (`src/features/bio/model/types.ts`). Today that is `mockGenerator`, which picks the next word from the hand-written candidates using the current weights. An LLM-backed generator can replace it without touching the UI; the reducer takes the generator as an argument.

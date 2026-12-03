@@ -18,6 +18,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   const ghosts = useSnapshot(session, (s) => s.ghosts);
   const typed = useSnapshot(session, (s) => s.typed);
   const aimed = useSnapshot(session, (s) => aimedWord(s.view));
+  const flashes = useSnapshot(session, (s) => s.view.flashes);
   const ref = useRef<HTMLDivElement>(null);
   const controls = useCanvasControls(session);
 
@@ -47,7 +48,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   return (
     <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
       <LinksLayer session={session} />
-      <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed} aimed={aimed} />
+      <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed} aimed={aimed} flashes={flashes} />
       <Knob session={session} />
       <KnobLabel session={session} />
       <TendencyChips session={session} />

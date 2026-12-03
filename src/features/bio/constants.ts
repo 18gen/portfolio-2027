@@ -7,6 +7,9 @@ export const COPY = {
   removeTendency: (label: string) => `Remove ${label}`,
   wordCount: (count: number) => `${count} words`,
   noMore: "no more facts",
+  droppedPicks: (count: number) => `dropped ${count} ${count === 1 ? "pick" : "picks"}`,
+  pickedAtRandom: (count: number) => `picked ${count} at random`,
+  nothingToPick: "nothing to pick yet",
   hint: "Drag ⊕ ahead of the text to keep writing, or back to rewind.",
 } as const;
 
@@ -18,6 +21,8 @@ export const GESTURE = {
   dragPx: 5,
   /** Holding ⊕ this long without moving opens the tendency dial. */
   holdMs: 450,
+  /** Two taps on ⊕ closer together than this are a double-click. */
+  doubleTapMs: 320,
   /** Around ⊕ the cursor aims at nothing, so pressing ⊕ never picks a word. */
   quietPx: 18,
   /** How far outside the text the cursor still aims at it. */
@@ -30,6 +35,9 @@ export const TIMING = {
   blockedMs: 1600,
   /** How long ⊕ shows the word count after a drop or a key press. */
   countMs: 1100,
+  noteMs: 1400,
+  /** Random picks land one after another, so each line visibly reaches out from ⊕. */
+  randomPickMs: 170,
   enterStaggerMs: 40,
 } as const;
 
@@ -38,3 +46,6 @@ export const DIAL = { rx: 176, ry: 124, dead: 0.24 } as const;
 
 /** Monospace glyphs at 12px are about this wide; enough to keep short labels inside the canvas. */
 export const MONO_CHAR_PX = 7.4;
+
+/** A random pick's line draws out from ⊕, then the word stays orange a moment before settling to white. */
+export const FLASH = { drawMs: 260, holdMs: 750 } as const;

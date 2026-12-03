@@ -11,6 +11,17 @@ export function splitPunct(text: string): [core: string, punct: string] {
   return [match[1], match[2]];
 }
 
+/** Short function words would not steer anything, so random picks leave them out. */
+const FUNCTION_WORDS = new Set([
+  "i'm", "i'll", "i", "the", "of", "and", "at", "in", "to", "a", "an", "is", "it", "me", "my", "too", "for",
+  "that", "into", "these", "this", "its", "part", "am", "be", "on", "with", "as", "not", "more", "less",
+]);
+
+export function isContentWord(text: string): boolean {
+  const core = splitPunct(text)[0].toLowerCase();
+  return core.length >= 4 && !FUNCTION_WORDS.has(core);
+}
+
 export function endsSentence(text: string): boolean {
   return /[.!?]$/.test(text);
 }

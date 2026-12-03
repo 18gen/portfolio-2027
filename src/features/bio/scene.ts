@@ -1,4 +1,4 @@
-import { COPY, MONO_CHAR_PX } from "./constants";
+import { COPY, FLASH, MONO_CHAR_PX } from "./constants";
 import type { Dial } from "./dial";
 import type { Box, Point } from "./geometry";
 import { POLES } from "./model/content";
@@ -21,8 +21,10 @@ export function knobLabel(snapshot: Snapshot): { text: string; at: Point } | nul
   const knob = knobPoint(snapshot);
   if (!knob || view.rewindFrom !== null || view.writing || view.dragging || view.dial) return null;
   if (view.now < view.readoutUntil) return null;
+  const at = { x: knob.x + 18, y: knob.y + 14 };
+  if (view.note && view.now < view.note.until) return { text: view.note.text, at };
   if (!view.knobHover && !view.knobFocus && view.now >= view.countUntil) return null;
-  return { text: COPY.wordCount(state.words.length), at: { x: knob.x + 18, y: knob.y + 14 } };
+  return { text: COPY.wordCount(state.words.length), at };
 }
 
 export type ReadoutTone = "live" | "count" | "unit" | "speed";
@@ -158,14 +160,18 @@ export interface WordLink {
   underline: Segment | null;
 }
 
-/** A word's underline, and its line from ⊕ to whichever end of the underline is nearer. */
-export function wordLink(box: Box, knob: Point, underline: boolean): Pick<WordLink, "line" | "underline"> {
+/**
+ * A word's underline, and its line from ⊕ to whichever end of the underline is nearer. `reach` below 1
+ * draws the line only part of the way out, with no underline yet.
+ */
+export function wordLink(box: Box, knob: Point, underline: boolean, reach = 1): Pick<WordLink, "line" | "underline"> {
   const y = Math.round(box.bottom - 1) + 0.5;
   const nearLeft = Math.hypot(knob.x - box.left, knob.y - y) < Math.hypot(knob.x - box.right, knob.y - y);
-  return {
-    line: segmentFrom(knob, { x: nearLeft ? box.left : box.right, y }),
-    underline: underline ? { x1: box.left, y1: y, x2: box.right, y2: y } : null,
-  };
+  const end = { x: nearLeft ? box.left : box.right, y };
+  if (reach < 1) {
+    return { line: segmentFrom(knob, { x: knob.x + (end.x - knob.x) * reach, y: knob.y + (end.y - knob.y) * reach }), underline: null };
+  }
+  return { line: segmentFrom(knob, end), underline: underline ? { x1: box.left, y1: y, x2: box.right, y2: y } : null };
 }
 
 export interface Links {
@@ -193,7 +199,9 @@ export function linksScene(snapshot: Snapshot): Links | null {
   state.words.forEach((word, index) => {
     const box = layout.boxes[index];
     if (!box || !picked.has(word.id) || index === aimed) return;
-    words.push({ key: word.id, tone: "link", ...wordLink(box, knob, true) });
+    const since = view.flashes.get(word.id);
+    if (since === undefined) words.push({ key: word.id, tone: "link", ...wordLink(box, knob, true) });
+    else words.push({ key: word.id, tone: "aim", ...wordLink(box, knob, true, Math.max(0, (view.now - since) / FLASH.drawMs)) });
   });
   const aimedBox = aimed === null ? undefined : layout.boxes[aimed];
   if (aimed !== null && aimedBox) {

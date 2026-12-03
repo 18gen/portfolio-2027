@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { endsSentence, signatureOf, splitPunct } from "./text";
+import { endsSentence, isContentWord, signatureOf, splitPunct } from "./text";
 import type { Tendency } from "./types";
 
 describe("splitPunct", () => {
@@ -15,6 +15,16 @@ describe("endsSentence", () => {
   it("is true only for sentence-final punctuation", () => {
     expect(endsSentence("too.")).toBe(true);
     expect(endsSentence("2027,")).toBe(false);
+  });
+});
+
+describe("isContentWord", () => {
+  it("leaves out short and function words", () => {
+    expect(isContentWord("medicine,")).toBe(true);
+    expect(isContentWord("Waterloo.")).toBe(true);
+    expect(isContentWord("I'm")).toBe(false);
+    expect(isContentWord("into")).toBe(false);
+    expect(isContentWord("CS")).toBe(false);
   });
 });
 

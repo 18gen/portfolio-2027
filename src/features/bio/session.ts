@@ -1,7 +1,8 @@
-import { GESTURE, MODEL, TIMING } from "./constants";
+import { COPY, FLASH, GESTURE, MODEL, TIMING } from "./constants";
 import { aimDial, type Dial } from "./dial";
 import { lengthAt, wordAt, type Box, type Point } from "./geometry";
 import { createBioReducer, createInitialState, ghostCount, projectAhead, type BioAction } from "./model/reducer";
+import { isContentWord } from "./model/text";
 import type { BioState, Generator, PoleId, Word } from "./model/types";
 
 /** The text as laid out, relative to the canvas's top-left corner. */
@@ -65,6 +66,10 @@ export interface View {
   readoutUntil: number;
   blockedUntil: number;
   countUntil: number;
+  /** A short note beside ⊕, such as what a double-click did. */
+  note: { text: string; until: number } | null;
+  /** Words just picked at random, and when each was picked. */
+  flashes: ReadonlyMap<string, number>;
 }
 
 export interface Snapshot {
@@ -101,6 +106,8 @@ export const INITIAL_VIEW: View = {
   readoutUntil: 0,
   blockedUntil: 0,
   countUntil: 0,
+  note: null,
+  flashes: new Map(),
 };
 
 /**
@@ -113,6 +120,7 @@ export class BioSession {
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private snapshot: Snapshot;
   private frame = 0;
+  private flashFrame = 0;
   private waitingSince = 0;
   private nextAt = 0;
 
@@ -145,6 +153,8 @@ export class BioSession {
 
   dispose() {
     this.stopWriting();
+    cancelAnimationFrame(this.flashFrame);
+    this.flashFrame = 0;
     this.timers.forEach(clearTimeout);
     this.timers.clear();
   }
@@ -173,13 +183,17 @@ export class BioSession {
     else if (view) this.setView(view);
   }
 
-  /** Redraws once `ms` from now, so whatever was shown until then disappears. */
-  private later(ms: number) {
+  private after(ms: number, run: () => void) {
     const timer = setTimeout(() => {
       this.timers.delete(timer);
-      this.setView({});
-    }, ms + 20);
+      run();
+    }, ms);
     this.timers.add(timer);
+  }
+
+  /** Redraws once `ms` from now, so whatever was shown until then disappears. */
+  private later(ms: number) {
+    this.after(ms + 20, () => this.setView({}));
   }
 
   setLayout(layout: Layout, origin: Point) {
@@ -400,6 +414,50 @@ export class BioSession {
 
   removeTendency(pole: PoleId) {
     this.dispatch({ type: "removeTendency", pole });
+  }
+
+  /* ---------- Double-click ⊕: drop every pick, or pick a few words at random ---------- */
+
+  private note(text: string) {
+    this.setView({ note: { text, until: performance.now() + TIMING.noteMs } });
+    this.later(TIMING.noteMs);
+  }
+
+  toggleAllPicks() {
+    const { state } = this.snapshot;
+    const written = new Set(state.words.map((word) => word.id));
+    const picked = state.links.filter((id) => written.has(id)).length;
+    if (picked) {
+      this.dispatch({ type: "clearLinks" });
+      this.note(COPY.droppedPicks(picked));
+      return;
+    }
+    const pool = state.words.filter((word) => isContentWord(word.text));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const chosen = pool.slice(0, 2 + Math.floor(Math.random() * 3));
+    chosen.forEach((word, i) =>
+      this.after(i * TIMING.randomPickMs, () => {
+        if (!this.state.words.some((w) => w.id === word.id) || this.state.links.includes(word.id)) return;
+        this.dispatch({ type: "toggleLink", id: word.id });
+        this.flash(word.id);
+      }),
+    );
+    this.note(chosen.length ? COPY.pickedAtRandom(chosen.length) : COPY.nothingToPick);
+  }
+
+  /** The line draws out from ⊕ in orange and the word glows, then both settle to white. */
+  private flash(id: string) {
+    this.setView({ flashes: new Map(this.view.flashes).set(id, performance.now()) });
+    if (this.flashFrame) return;
+    const step = (now: number) => {
+      const flashes = new Map([...this.view.flashes].filter(([, since]) => now - since <= FLASH.holdMs));
+      this.setView({ flashes });
+      this.flashFrame = flashes.size ? requestAnimationFrame(step) : 0;
+    };
+    this.flashFrame = requestAnimationFrame(step);
   }
 
   /** Arrow keys on ⊕ write or erase one word at a time; ⊕ rides the end of the text. */

@@ -24,17 +24,31 @@ interface Gesture {
 const KEY_STEP: Record<string, 1 | -1> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 const LARGE_STEP = 5;
 
-/** ⊕: drag to write or rewind, hold for the tendency dial; arrow keys step one word at a time. */
+/**
+ * ⊕: drag to write or rewind, hold for the tendency dial, double-click to drop every pick (or pick a
+ * few at random); arrow keys step one word at a time.
+ */
 export function useKnobControls(session: BioSession) {
   const gesture = useRef<Gesture | null>(null);
+  const lastTapAt = useRef(0);
 
   const end = (current: Gesture) => {
     gesture.current = null;
     cancelAnimationFrame(current.frame);
     if (current.target.hasPointerCapture(current.pointerId)) current.target.releasePointerCapture(current.pointerId);
     lockCursor(null);
-    if (current.mode === "dial") session.closeDial();
-    else session.dropKnob();
+    if (current.mode === "dial") return session.closeDial();
+    if (!current.mode) {
+      // Two quick taps on ⊕, with no drag and no hold, make a double-click.
+      const now = performance.now();
+      if (now - lastTapAt.current < GESTURE.doubleTapMs) {
+        lastTapAt.current = 0;
+        session.holdKnob(0);
+        return session.toggleAllPicks();
+      }
+      lastTapAt.current = now;
+    }
+    session.dropKnob();
   };
 
   const finish = (event: PointerEvent<HTMLElement>) => {

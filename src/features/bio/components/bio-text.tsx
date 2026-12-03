@@ -16,6 +16,8 @@ interface BioTextProps {
   typed: ReadonlySet<string>;
   /** The word under the cursor; if it is not picked yet, the word itself turns orange. */
   aimed: number | null;
+  /** Words just picked at random glow orange for a moment. */
+  flashes: ReadonlyMap<string, number>;
 }
 
 /**
@@ -23,7 +25,7 @@ interface BioTextProps {
  * invisibly so each one arrives exactly where ⊕ passes it. Erased words that would come back
  * unchanged show as faint ghosts.
  */
-export function BioText({ state, ahead, ghosts, typed, aimed }: BioTextProps) {
+export function BioText({ state, ahead, ghosts, typed, aimed, flashes }: BioTextProps) {
   const aimedWord = aimed === null ? undefined : state.words[aimed];
   const highlight = aimedWord && !state.links.includes(aimedWord.id) ? aimed : null;
 
@@ -36,7 +38,7 @@ export function BioText({ state, ahead, ghosts, typed, aimed }: BioTextProps) {
             word={word}
             index={index}
             typed={typed.has(word.id)}
-            aiming={index === highlight}
+            hot={index === highlight || flashes.has(word.id)}
             enterDelay={
               index >= state.enterFrom ? Math.min(index - state.enterFrom, MAX_STAGGER) * TIMING.enterStaggerMs : null
             }
@@ -57,11 +59,11 @@ interface BioWordProps {
   word: Word;
   index: number;
   typed: boolean;
-  aiming: boolean;
+  hot: boolean;
   enterDelay: number | null;
 }
 
-const BioWord = memo(function BioWord({ word, index, typed, aiming, enterDelay }: BioWordProps) {
+const BioWord = memo(function BioWord({ word, index, typed, hot, enterDelay }: BioWordProps) {
   // Decided once, when the word appears: typed in if it was just written, faded in if it came back.
   const [entry] = useState(() => (typed ? "typed" : enterDelay));
   const [core, punct] = splitPunct(word.text);
@@ -73,7 +75,7 @@ const BioWord = memo(function BioWord({ word, index, typed, aiming, enterDelay }
       style={typeof entry === "number" && entry > 0 ? { animationDelay: `${entry}ms` } : undefined}
     >
       {index > 0 && " "}
-      <span data-core className={aiming ? "text-hot" : "transition-colors duration-300"}>
+      <span data-core className={hot ? "text-hot" : "transition-colors duration-300"}>
         {entry === "typed" ? <Typed text={core} /> : core}
       </span>
       {entry === "typed" ? <Typed text={punct} from={core.length} /> : punct}

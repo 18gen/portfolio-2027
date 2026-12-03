@@ -56,12 +56,10 @@
 }
 
 @theme {
-  --color-glow: #f0a054;
   --color-hot: #ff5a1f;
   --animate-word-in: word-in 0.9s ease-out backwards;
   --animate-char-in: char-in 0.45s linear backwards;
   --animate-knob-spin: knob-spin 0.9s linear infinite;
-  --animate-caret-think: caret-think 0.75s ease-in-out infinite alternate;
   --animate-reset-spin: reset-spin 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
 
   @keyframes word-in {
@@ -75,10 +73,6 @@
   }
   @keyframes knob-spin {
     to { transform: rotate(360deg); }
-  }
-  @keyframes caret-think {
-    from { background-color: var(--foreground); box-shadow: none; }
-    to { background-color: var(--color-glow); box-shadow: 0 0 16px rgb(240 160 84 / 0.85); }
   }
   @keyframes reset-spin {
     to { transform: rotate(-360deg); }

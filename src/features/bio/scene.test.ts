@@ -104,8 +104,13 @@ describe("wordLink", () => {
 describe("aimedWord", () => {
   it("ignores the word that was just clicked", () => {
     const aim = { index: 3, point: { x: 0, y: 0 } };
-    expect(aimedWord({ aim, quiet: null })).toBe(3);
-    expect(aimedWord({ aim, quiet: 3 })).toBeNull();
+    expect(aimedWord({ aim, quiet: null, focused: null })).toBe(3);
+    expect(aimedWord({ aim, quiet: 3, focused: null })).toBeNull();
+  });
+
+  it("falls back to the word focused from the keyboard", () => {
+    expect(aimedWord({ aim: null, quiet: null, focused: 5 })).toBe(5);
+    expect(aimedWord({ aim: { index: 3, point: { x: 0, y: 0 } }, quiet: null, focused: 5 })).toBe(3);
   });
 });
 

@@ -2,7 +2,7 @@ export const COPY = {
   section: "Interactive biography",
   eyebrow: "An interactive biography",
   reset: "Reset the biography",
-  text: "Biography text",
+  text: "Biography text. Pick words to steer what comes next.",
   knob: "Head of the text: drag to write or rewind, hold for the tendency dial",
   removeTendency: (label: string) => `Remove ${label}`,
   wordCount: (count: number) => `${count} words`,

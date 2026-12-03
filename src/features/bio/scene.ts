@@ -10,9 +10,9 @@ export function knobPoint({ view, layout }: Snapshot): Point | null {
   return view.knobAt ?? layout?.end ?? null;
 }
 
-/** The word the cursor aims at, unless it was just clicked. */
-export function aimedWord({ aim, quiet }: Pick<View, "aim" | "quiet">): number | null {
-  return aim && aim.index !== null && aim.index !== quiet ? aim.index : null;
+/** The word the cursor aims at, unless it was just clicked; otherwise the word focused from the keyboard. */
+export function aimedWord({ aim, quiet, focused }: Pick<View, "aim" | "quiet" | "focused">): number | null {
+  return aim && aim.index !== null && aim.index !== quiet ? aim.index : focused;
 }
 
 /** The note beside ⊕: the word count while ⊕ is hovered or focused, or just after it moved the text. */

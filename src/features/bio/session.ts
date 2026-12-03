@@ -48,6 +48,8 @@ export interface View {
   aim: Aim | null;
   /** The word just clicked; it is not aimed at again until the cursor leaves it. */
   quiet: number | null;
+  /** The word focused from the keyboard; it is aimed at like the word under the cursor. */
+  focused: number | null;
   /** How strongly the dotted line from ⊕ to the cursor shows (0–1); null when it does not. */
   tether: number | null;
   /** Where ⊕ is held or was dropped; null means it rests at the end of the text. */
@@ -94,6 +96,7 @@ export const INITIAL_VIEW: View = {
   overWord: false,
   aim: null,
   quiet: null,
+  focused: null,
   tether: null,
   knobAt: null,
   knobHover: false,
@@ -325,8 +328,16 @@ export class BioSession {
   /** Clicking the word under the cursor picks it, or drops it if it was picked. */
   pickAimed() {
     const index = this.view.aim?.index;
-    const word = index === undefined || index === null ? undefined : this.state.words[index];
-    if (word) this.dispatch({ type: "toggleLink", id: word.id }, { quiet: index });
+    if (index !== undefined && index !== null) this.toggleWord(index, { quiet: index });
+  }
+
+  toggleWord(index: number, view?: Partial<View>) {
+    const word = this.state.words[index];
+    if (word) this.dispatch({ type: "toggleLink", id: word.id }, view);
+  }
+
+  focusWord(focused: number | null) {
+    if (focused !== this.view.focused) this.setView({ focused });
   }
 
   /* ---------- Pressing below the end: one word per click, more while held, never past the cursor ---------- */

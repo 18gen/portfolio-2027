@@ -50,3 +50,12 @@ export function lockCursor(cursor: string | null) {
     root.style.removeProperty("--drag-cursor");
   }
 }
+
+export function wordIndexOf(target: EventTarget | null): number | null {
+  const word = target instanceof Element ? target.closest<HTMLElement>("[data-word-index]") : null;
+  return word ? Number(word.dataset.wordIndex) : null;
+}
+
+export function wordElement(container: Element, index: number) {
+  return container.querySelector<HTMLElement>(`[data-word-index="${index}"]`);
+}

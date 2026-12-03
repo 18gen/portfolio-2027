@@ -81,7 +81,7 @@ export function fxScene(snapshot: Snapshot): Fx | null {
   const { view, layout, origin } = snapshot;
   if (!layout) return null;
   const knob = knobPoint(snapshot);
-  const onKnob = view.dragging || view.knobHover;
+  const onKnob = view.dragging || (view.knobHover && !view.press);
   const at = onKnob && knob ? { x: origin.x + knob.x, y: origin.y + knob.y } : view.pointer;
   if (!at) return null;
   const inside =
@@ -97,10 +97,43 @@ export function fxScene(snapshot: Snapshot): Fx | null {
       left: origin.x - CROSS_OVERHANG,
       hot: view.dragging,
     },
-    dot: onKnob ? null : { x: at.x, y: at.y, hot: view.overWord },
+    dot: onKnob ? null : { x: at.x, y: at.y, hot: view.overWord || view.press !== null },
     readout:
       parts && view.pointer
         ? { x: view.pointer.x + READOUT_OFFSET.x, y: view.pointer.y + READOUT_OFFSET.y, parts }
         : null,
+  };
+}
+
+export interface Segment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** Lines leave ⊕ from just outside its halo. */
+const KNOB_CLEARANCE = 12;
+
+function segmentFrom(from: Point, to: Point): Segment | null {
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const start = { x: from.x + Math.cos(angle) * KNOB_CLEARANCE, y: from.y + Math.sin(angle) * KNOB_CLEARANCE };
+  if (Math.hypot(to.x - start.x, to.y - start.y) < 4) return null;
+  return { x1: start.x, y1: start.y, x2: to.x, y2: to.y };
+}
+
+export interface Links {
+  /** While a press writes, a thin hot line from ⊕ to the cursor. */
+  pull: Segment | null;
+}
+
+/** Everything drawn between ⊕ and the text, in canvas coordinates. */
+export function linksScene(snapshot: Snapshot): Links | null {
+  const { view, origin } = snapshot;
+  const knob = knobPoint(snapshot);
+  if (!knob) return null;
+  const toCanvas = (p: Point) => ({ x: p.x - origin.x, y: p.y - origin.y });
+  return {
+    pull: view.press?.point ? segmentFrom(knob, toCanvas(view.press.point)) : null,
   };
 }

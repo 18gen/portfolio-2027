@@ -6,6 +6,7 @@ import { useCanvasControls } from "../hooks/use-canvas-controls";
 import type { BioSession } from "../session";
 import { BioText } from "./bio-text";
 import { Knob } from "./knob";
+import { LinksLayer } from "./links-layer";
 import { KnobLabel } from "./knob-label";
 
 /** The writing surface: the text and the empty space under it. Overlays are placed in its coordinates. */
@@ -42,6 +43,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
 
   return (
     <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
+      <LinksLayer session={session} />
       <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed} />
       <Knob session={session} />
       <KnobLabel session={session} />

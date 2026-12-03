@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mockGenerator } from "./model/mock-generator";
 import { createInitialState, projectAhead } from "./model/reducer";
 import { fxScene, knobPoint, readoutParts } from "./scene";
-import type { Layout, Snapshot, View } from "./session";
+import { INITIAL_VIEW, type Layout, type Snapshot, type View } from "./session";
 
 const LAYOUT: Layout = {
   boxes: [],
@@ -14,22 +14,7 @@ const LAYOUT: Layout = {
   height: 400,
 };
 
-const VIEW: View = {
-  now: 1000,
-  pointer: null,
-  overWord: false,
-  knobAt: null,
-  knobHover: false,
-  knobFocus: false,
-  dragging: false,
-  rewindFrom: null,
-  knobPending: false,
-  writing: false,
-  run: null,
-  readoutUntil: 0,
-  blockedUntil: 0,
-  countUntil: 0,
-};
+const VIEW: View = { ...INITIAL_VIEW, now: 1000 };
 
 function snapshot(view: Partial<View> = {}): Snapshot {
   const state = createInitialState();
@@ -90,6 +75,11 @@ describe("fxScene", () => {
     const fx = fxScene(snapshot({ pointer: { x: 305, y: 70 }, knobHover: true }));
     expect(fx?.dot).toBeNull();
     expect(fx?.cross).toMatchObject({ x: 300.5, y: 65.5, gap: 24, hot: false });
+  });
+
+  it("keeps the dot orange and off ⊕ while pressing below the text", () => {
+    const fx = fxScene(snapshot({ pointer: { x: 305, y: 70 }, knobHover: true, press: { min: 10, point: { x: 305, y: 70 } } }));
+    expect(fx?.dot).toEqual({ x: 305, y: 70, hot: true });
   });
 
   it("turns hot only while ⊕ is dragged", () => {

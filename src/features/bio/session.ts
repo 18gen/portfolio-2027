@@ -22,6 +22,14 @@ export interface Run {
   times: readonly number[];
 }
 
+/** Pressing below the end of the text writes toward the cursor. */
+export interface Press {
+  /** At least this many words, so every click adds one; quick clicks stack. */
+  min: number;
+  /** Where the pointer is held, in client coordinates; null once released. */
+  point: Point | null;
+}
+
 export interface View {
   /** When this view was made; anything time-based is drawn against it, so rendering stays pure. */
   now: number;
@@ -37,6 +45,7 @@ export interface View {
   rewindFrom: number | null;
   /** The text is still filling toward a dropped ⊕. */
   knobPending: boolean;
+  press: Press | null;
   writing: boolean;
   run: Run | null;
   readoutUntil: number;
@@ -58,7 +67,7 @@ export interface Snapshot {
   origin: Point;
 }
 
-const INITIAL_VIEW: View = {
+export const INITIAL_VIEW: View = {
   now: 0,
   pointer: null,
   overWord: false,
@@ -68,6 +77,7 @@ const INITIAL_VIEW: View = {
   dragging: false,
   rewindFrom: null,
   knobPending: false,
+  press: null,
   writing: false,
   run: null,
   readoutUntil: 0,
@@ -169,18 +179,25 @@ export class BioSession {
 
   reset() {
     this.stopWriting();
-    this.dispatch({ type: "reset" }, { knobAt: null, knobPending: false, rewindFrom: null, run: null });
+    this.dispatch({ type: "reset" }, { knobAt: null, knobPending: false, press: null, rewindFrom: null, run: null });
   }
 
   /* ---------- Writing: the text fills toward its goal one word at a time, at the model's pace ---------- */
 
-  /** How long the text should become: up to ⊕ while it is dragged or still filling after a drop. */
+  /**
+   * How long the text should become: up to ⊕ while it is dragged or still filling after a drop, and
+   * up to the cursor while it is pressed below the end (at least one word per press).
+   */
   private goal(): number {
     const { state, view, layout } = this.snapshot;
     let goal = state.words.length;
     if (!layout) return goal;
     const reach = (point: Point) => lengthAt(layout.boxes, point, layout.lineHeight, "end");
     if (view.knobAt && (view.dragging || view.knobPending)) goal = Math.max(goal, reach(view.knobAt));
+    if (view.press) {
+      goal = Math.max(goal, view.press.min);
+      if (view.press.point) goal = Math.max(goal, reach(this.toCanvas(view.press.point)));
+    }
     return goal;
   }
 
@@ -212,6 +229,11 @@ export class BioSession {
         this.later(TIMING.readoutMs);
       }
       if (!view.dragging) done.knobPending = false;
+      // A press is over once its words have arrived; ⊕ stays where the text ended.
+      if (view.press && !view.press.point) {
+        done.press = null;
+        done.knobAt = this.snapshot.layout?.end ?? null;
+      }
       this.setView(done);
       return;
     }
@@ -237,6 +259,36 @@ export class BioSession {
 
   point(pointer: Point | null, overWord = false) {
     this.setView({ pointer, overWord });
+  }
+
+  /* ---------- Pressing below the end: one word per click, more while held, never past the cursor ---------- */
+
+  /** Whether a press here would write: the point is past the start of the next word. */
+  writesAt(client: Point): boolean {
+    const layout = this.snapshot.layout;
+    if (!layout) return false;
+    return lengthAt(layout.boxes, this.toCanvas(client), layout.lineHeight, "start") > this.state.words.length;
+  }
+
+  startPress(client: Point) {
+    const min = Math.max(this.state.words.length, this.view.press?.min ?? 0) + 1;
+    // While a press writes, ⊕ rides the end of the text.
+    this.setView({ press: { min, point: client }, pointer: client, knobAt: null, knobPending: false });
+    this.wake();
+  }
+
+  movePress(client: Point) {
+    const press = this.view.press;
+    if (!press) return;
+    this.setView({ press: { ...press, point: client }, pointer: client });
+    this.wake();
+  }
+
+  endPress() {
+    const press = this.view.press;
+    if (!press) return;
+    this.setView({ press: { ...press, point: null } });
+    this.wake();
   }
 
   /* ---------- ⊕: drag to write or rewind, drop to keep filling ---------- */

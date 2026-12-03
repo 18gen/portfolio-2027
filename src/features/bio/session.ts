@@ -1,0 +1,277 @@
+import { MODEL, TIMING } from "./constants";
+import { lengthAt, type Box, type Point } from "./geometry";
+import { createBioReducer, createInitialState, ghostCount, projectAhead, type BioAction } from "./model/reducer";
+import type { BioState, Generator, Word } from "./model/types";
+
+/** The text as laid out, relative to the canvas's top-left corner. */
+export interface Layout {
+  /** Cores of the written words, then of the words that would follow, in reading order. */
+  boxes: readonly Box[];
+  lineHeight: number;
+  /** Where ⊕ rests: just after the last written word. */
+  end: Point;
+  text: Box;
+  width: number;
+  height: number;
+}
+
+export interface Run {
+  /** Text length when writing began. */
+  start: number;
+  /** When each word since then arrived. */
+  times: readonly number[];
+}
+
+export interface View {
+  /** When this view was made; anything time-based is drawn against it, so rendering stays pure. */
+  now: number;
+  /** Where ⊕ is held or was dropped; null means it rests at the end of the text. */
+  knobAt: Point | null;
+  knobHover: boolean;
+  knobFocus: boolean;
+  dragging: boolean;
+  /** Text length when the current rewind began. */
+  rewindFrom: number | null;
+  /** The text is still filling toward a dropped ⊕. */
+  knobPending: boolean;
+  writing: boolean;
+  run: Run | null;
+  readoutUntil: number;
+  blockedUntil: number;
+  countUntil: number;
+}
+
+export interface Snapshot {
+  state: BioState;
+  /** What would be written next, with the current picks and tendencies. */
+  ahead: readonly Word[];
+  /** How many of `ahead` are erased words that would come back unchanged. */
+  ghosts: number;
+  /** Words the writer generated rather than restored; they are typed in letter by letter. */
+  typed: ReadonlySet<string>;
+  view: View;
+  layout: Layout | null;
+  /** The canvas's top-left corner in client coordinates. */
+  origin: Point;
+}
+
+const INITIAL_VIEW: View = {
+  now: 0,
+  knobAt: null,
+  knobHover: false,
+  knobFocus: false,
+  dragging: false,
+  rewindFrom: null,
+  knobPending: false,
+  writing: false,
+  run: null,
+  readoutUntil: 0,
+  blockedUntil: 0,
+  countUntil: 0,
+};
+
+/**
+ * Everything the biography shows, kept outside React so the writer and the gestures can read and
+ * change it synchronously; components subscribe with `useSyncExternalStore`.
+ */
+export class BioSession {
+  private readonly reduce: (state: BioState, action: BioAction) => BioState;
+  private readonly listeners = new Set<() => void>();
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private snapshot: Snapshot;
+  private frame = 0;
+  private waitingSince = 0;
+  private nextAt = 0;
+
+  constructor(private readonly generator: Generator) {
+    this.reduce = createBioReducer(generator);
+    this.snapshot = {
+      ...this.derive(createInitialState(), new Set()),
+      view: INITIAL_VIEW,
+      layout: null,
+      origin: { x: 0, y: 0 },
+    };
+  }
+
+  readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  readonly getSnapshot = () => this.snapshot;
+
+  get state() {
+    return this.snapshot.state;
+  }
+
+  get view() {
+    return this.snapshot.view;
+  }
+
+  dispose() {
+    this.stopWriting();
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
+  }
+
+  /* ---------- Updates ---------- */
+
+  private derive(state: BioState, typed: ReadonlySet<string>, fresh?: string) {
+    const alive = new Set(state.words.map((word) => word.id));
+    const nextTyped = new Set([...typed].filter((id) => alive.has(id)));
+    if (fresh) nextTyped.add(fresh);
+    return { state, ahead: projectAhead(state, this.generator), ghosts: ghostCount(state), typed: nextTyped };
+  }
+
+  private commit(patch: Partial<Omit<Snapshot, "view">>, view: Partial<View> = {}) {
+    this.snapshot = { ...this.snapshot, ...patch, view: { ...this.snapshot.view, ...view, now: performance.now() } };
+    this.listeners.forEach((listener) => listener());
+  }
+
+  private setView(view: Partial<View>) {
+    this.commit({}, view);
+  }
+
+  dispatch(action: BioAction, view?: Partial<View>) {
+    const state = this.reduce(this.state, action);
+    if (state !== this.state) this.commit(this.derive(state, this.snapshot.typed), view);
+    else if (view) this.setView(view);
+  }
+
+  /** Redraws once `ms` from now, so whatever was shown until then disappears. */
+  private later(ms: number) {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      this.setView({});
+    }, ms + 20);
+    this.timers.add(timer);
+  }
+
+  setLayout(layout: Layout, origin: Point) {
+    this.commit({ layout, origin });
+  }
+
+  setOrigin(origin: Point) {
+    const current = this.snapshot.origin;
+    if (current.x !== origin.x || current.y !== origin.y) this.commit({ origin });
+  }
+
+  toCanvas(client: Point): Point {
+    return { x: client.x - this.snapshot.origin.x, y: client.y - this.snapshot.origin.y };
+  }
+
+  reset() {
+    this.stopWriting();
+    this.dispatch({ type: "reset" }, { knobAt: null, knobPending: false, rewindFrom: null, run: null });
+  }
+
+  /* ---------- Writing: the text fills toward its goal one word at a time, at the model's pace ---------- */
+
+  /** How long the text should become: up to ⊕ while it is dragged or still filling after a drop. */
+  private goal(): number {
+    const { state, view, layout } = this.snapshot;
+    let goal = state.words.length;
+    if (!layout) return goal;
+    const reach = (point: Point) => lengthAt(layout.boxes, point, layout.lineHeight, "end");
+    if (view.knobAt && (view.dragging || view.knobPending)) goal = Math.max(goal, reach(view.knobAt));
+    return goal;
+  }
+
+  wake() {
+    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+  }
+
+  stopWriting() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.waitingSince = 0;
+    if (this.view.writing) this.setView({ writing: false });
+  }
+
+  private readonly tick = (now: number) => {
+    this.frame = 0;
+    const { state, ahead, ghosts, view, typed } = this.snapshot;
+    const goal = this.goal();
+
+    if (goal <= state.words.length || ahead.length === 0) {
+      this.waitingSince = 0;
+      const done: Partial<View> = { writing: false };
+      if (goal > state.words.length) {
+        done.blockedUntil = now + TIMING.blockedMs;
+        this.later(TIMING.blockedMs);
+      }
+      if (view.writing) {
+        done.readoutUntil = now + TIMING.readoutMs;
+        this.later(TIMING.readoutMs);
+      }
+      if (!view.dragging) done.knobPending = false;
+      this.setView(done);
+      return;
+    }
+
+    let run = view.writing && view.run ? view.run : { start: state.words.length, times: [] };
+    if (!this.waitingSince) {
+      this.waitingSince = now;
+      this.nextAt = now + (ghosts > 0 ? 0 : MODEL.firstWordMs);
+    }
+    if (now < this.nextAt) {
+      if (!view.writing) this.setView({ writing: true, run });
+    } else {
+      const next = this.reduce(state, { type: "changeLength", delta: 1 });
+      const derived = this.derive(next, typed, ghosts > 0 ? undefined : next.words.at(-1)?.id);
+      run = { ...run, times: [...run.times, now] };
+      this.nextAt = now + (derived.ghosts > 0 ? MODEL.cachedMs : MODEL.wordMs * (0.6 + Math.random() * 0.8));
+      this.commit(derived, { writing: true, run });
+    }
+    this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /* ---------- ⊕: drag to write or rewind, drop to keep filling ---------- */
+
+  setKnobHover(knobHover: boolean) {
+    this.setView({ knobHover });
+  }
+
+  setKnobFocus(knobFocus: boolean) {
+    this.setView({ knobFocus });
+  }
+
+  grabKnob() {
+    this.setView({ dragging: true });
+  }
+
+  /** ⊕ follows the pointer. Behind the end it cuts at once; ahead of it, the text fills toward ⊕. */
+  moveKnob(client: Point) {
+    const layout = this.snapshot.layout;
+    if (!layout) return;
+    const knobAt = this.toCanvas(client);
+    const cut = lengthAt(layout.boxes, knobAt, layout.lineHeight, "middle");
+    if (cut < this.state.words.length) {
+      this.stopWriting();
+      this.dispatch({ type: "setLength", length: cut }, { knobAt, rewindFrom: this.view.rewindFrom ?? this.state.words.length });
+    } else {
+      this.setView({ knobAt });
+      this.wake();
+    }
+  }
+
+  /** ⊕ stays where it was dropped, and the text keeps filling until it reaches it. */
+  dropKnob() {
+    this.setView({ dragging: false, rewindFrom: null, knobPending: true, countUntil: performance.now() + TIMING.countMs });
+    this.later(TIMING.countMs);
+    if (this.goal() > this.state.words.length) this.wake();
+    else this.setView({ knobPending: false });
+  }
+
+  /** Arrow keys on ⊕ write or erase one word at a time; ⊕ rides the end of the text. */
+  stepKnob(delta: number) {
+    this.stopWriting();
+    this.dispatch(
+      { type: "changeLength", delta },
+      { knobAt: null, knobPending: false, countUntil: performance.now() + TIMING.countMs },
+    );
+    this.later(TIMING.countMs);
+  }
+}

@@ -3,21 +3,25 @@ export const COPY = {
   eyebrow: "An interactive biography",
   reset: "Reset the biography",
   text: "Biography text",
-  caret: "Write or erase words",
+  knob: "Head of the text: drag to write or rewind",
   wordCount: (count: number) => `${count} words`,
-  atEnd: "No more registered facts",
-  hintCaret: { before: "Drag the", glyph: "bar", after: "at the end to keep writing." },
+  noMore: "no more facts",
+  hint: "Drag ⊕ ahead of the text to keep writing, or back to rewind.",
 } as const;
 
-export const DRAG = {
-  caretStepPx: { pointer: 13, touch: 11 },
-  overshootPx: 9,
-} as const;
+/** How fast the stand-in model writes. Restored words come back faster than new ones are written. */
+export const MODEL = { firstWordMs: 180, wordMs: 38, cachedMs: 25 } as const;
 
-export const KEYS = {
-  caretStepLarge: 5,
+export const GESTURE = {
+  /** Movement before pressing ⊕ turns into a drag. */
+  dragPx: 5,
 } as const;
 
 export const TIMING = {
-  appearStaggerMs: 34,
+  /** How long the readout stays after writing stops. */
+  readoutMs: 900,
+  blockedMs: 1600,
+  /** How long ⊕ shows the word count after a drop or a key press. */
+  countMs: 1100,
+  enterStaggerMs: 40,
 } as const;

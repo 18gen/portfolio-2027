@@ -5,6 +5,7 @@
 
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,14 +57,24 @@
 
 @theme {
   --color-glow: #f0a054;
-  --animate-word-in: word-in 1s ease-out backwards;
+  --color-hot: #ff5a1f;
+  --animate-word-in: word-in 0.9s ease-out backwards;
+  --animate-char-in: char-in 0.45s linear backwards;
+  --animate-knob-spin: knob-spin 0.9s linear infinite;
   --animate-caret-think: caret-think 0.75s ease-in-out infinite alternate;
   --animate-reset-spin: reset-spin 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
 
   @keyframes word-in {
-    0% { opacity: 0; color: var(--color-glow); }
-    9% { opacity: 1; color: var(--color-glow); }
-    100% { opacity: 1; color: var(--foreground); }
+    0% { opacity: 0; color: var(--color-hot); }
+    16% { opacity: 1; color: var(--color-hot); }
+  }
+  @keyframes char-in {
+    0% { opacity: 0; }
+    0.1% { opacity: 1; color: var(--color-hot); }
+    55% { color: var(--color-hot); }
+  }
+  @keyframes knob-spin {
+    to { transform: rotate(360deg); }
   }
   @keyframes caret-think {
     from { background-color: var(--foreground); box-shadow: none; }

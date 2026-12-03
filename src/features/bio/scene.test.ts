@@ -128,3 +128,16 @@ describe("linksScene", () => {
     expect(links?.aim).toMatchObject({ x2: 20, y2: 80 });
   });
 });
+
+describe("tether", () => {
+  it("runs from just outside ⊕ to just short of the cursor, fainter further away", () => {
+    const near = linksScene(snapshot({ pointer: { x: 300, y: 165 }, tether: 0.8 }))?.tether;
+    expect(near).toMatchObject({ x1: 200, y1: 29, x2: 200, y2: 106 });
+    expect(near?.opacity).toBeCloseTo(0.58);
+  });
+
+  it("hides while ⊕ is dragged or a press writes", () => {
+    expect(linksScene(snapshot({ pointer: { x: 300, y: 165 }, tether: 0.8, dragging: true }))?.tether).toBeNull();
+    expect(linksScene(snapshot({ pointer: { x: 300, y: 165 }, tether: 0.8, press: { min: 10, point: null } }))?.tether).toBeNull();
+  });
+});

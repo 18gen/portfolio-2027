@@ -27,6 +27,8 @@ export const GESTURE = {
   quietPx: 18,
   /** How far outside the text the cursor still aims at it. */
   aimMarginPx: 48,
+  /** Below the text and this close to ⊕, a dotted line points from the cursor back to ⊕. */
+  tetherPx: { min: 24, max: 240 },
 } as const;
 
 export const TIMING = {

@@ -12,6 +12,14 @@ export function LinksLayer({ session }: { session: BioSession }) {
 
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 z-[2] size-full overflow-visible [stroke-linecap:round]">
+      {links.tether && (
+        <line
+          {...links.tether}
+          className="stroke-white stroke-[1.5]"
+          strokeDasharray="0.01 6"
+          opacity={links.tether.opacity.toFixed(2)}
+        />
+      )}
       {links.words.map(({ key, tone, line, underline }) => (
         <g key={key}>
           {line && <line {...line} className={cn("stroke-1", tone === "aim" ? "stroke-hot" : "stroke-white/50")} />}

@@ -48,6 +48,8 @@ export interface View {
   aim: Aim | null;
   /** The word just clicked; it is not aimed at again until the cursor leaves it. */
   quiet: number | null;
+  /** How strongly the dotted line from ⊕ to the cursor shows (0–1); null when it does not. */
+  tether: number | null;
   /** Where ⊕ is held or was dropped; null means it rests at the end of the text. */
   knobAt: Point | null;
   knobHover: boolean;
@@ -92,6 +94,7 @@ export const INITIAL_VIEW: View = {
   overWord: false,
   aim: null,
   quiet: null,
+  tether: null,
   knobAt: null,
   knobHover: false,
   knobFocus: false,
@@ -293,25 +296,30 @@ export class BioSession {
   point(pointer: Point | null, overWord = false, onControl = false) {
     const { layout, view, state } = this.snapshot;
     if (!pointer || !layout) {
-      this.setView({ pointer, overWord: false, aim: null, quiet: null });
+      this.setView({ pointer, overWord: false, aim: null, quiet: null, tether: null });
       return;
     }
     if (view.dragging || view.press || view.dial) {
-      this.setView({ pointer, overWord });
+      this.setView({ pointer, overWord, tether: null });
       return;
     }
     const at = this.toCanvas(pointer);
     const knob = view.knobAt ?? layout.end;
+    const distance = Math.hypot(at.x - knob.x, at.y - knob.y);
+    const ahead = lengthAt(layout.boxes, at, layout.lineHeight, "start") > state.words.length;
+    // Close to ⊕ and below the text, a dotted line quietly points from the cursor back to ⊕.
+    const { min, max } = GESTURE.tetherPx;
+    const tether = ahead && !onControl && distance > min && distance < max ? 1 - distance / max : null;
+
     const margin = GESTURE.aimMarginPx;
     const overText = at.x > layout.text.left - margin && at.x < layout.text.right + margin && at.y > layout.text.top - margin;
-    const nearKnob = Math.hypot(at.x - knob.x, at.y - knob.y) < GESTURE.quietPx;
-    const ahead = lengthAt(layout.boxes, at, layout.lineHeight, "start") > state.words.length;
-    if (!overText || onControl || nearKnob || ahead) {
-      this.setView({ pointer, overWord, aim: null, quiet: null });
+    if (!overText || onControl || distance < GESTURE.quietPx || ahead) {
+      this.setView({ pointer, overWord, aim: null, quiet: null, tether });
       return;
     }
     const index = wordAt(layout.boxes.slice(0, state.words.length), at);
-    this.setView({ pointer, overWord, aim: { index, point: at }, quiet: index === view.quiet ? view.quiet : null });
+    const quiet = index === view.quiet ? view.quiet : null;
+    this.setView({ pointer, overWord, aim: { index, point: at }, quiet, tether });
   }
 
   /** Clicking the word under the cursor picks it, or drops it if it was picked. */
@@ -333,7 +341,7 @@ export class BioSession {
   startPress(client: Point) {
     const min = Math.max(this.state.words.length, this.view.press?.min ?? 0) + 1;
     // While a press writes, ⊕ rides the end of the text.
-    this.setView({ press: { min, point: client }, pointer: client, aim: null, knobAt: null, knobPending: false });
+    this.setView({ press: { min, point: client }, pointer: client, aim: null, tether: null, knobAt: null, knobPending: false });
     this.wake();
   }
 
@@ -362,7 +370,7 @@ export class BioSession {
   }
 
   grabKnob() {
-    this.setView({ dragging: true, hold: 0, aim: null });
+    this.setView({ dragging: true, hold: 0, aim: null, tether: null });
   }
 
   /** ⊕ follows the pointer. Behind the end it cuts at once; ahead of it, the text fills toward ⊕. */

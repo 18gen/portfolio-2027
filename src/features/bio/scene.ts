@@ -180,11 +180,25 @@ export interface Links {
   aim: Segment | null;
   /** While a press writes, a thin hot line from ⊕ to the cursor. */
   pull: Segment | null;
+  /** Near ⊕ and below the text, a dotted line from ⊕ to the cursor, fainter further away. */
+  tether: (Segment & { opacity: number }) | null;
   /** Holding ⊕: a ring fills around it until the dial opens. */
   ring: { cx: number; cy: number; r: number; progress: number } | null;
 }
 
 const RING_R = 19;
+const TETHER_INSET = { knob: 14, cursor: 9 };
+
+function tetherOf(knob: Point, to: Point, strength: number) {
+  const angle = Math.atan2(to.y - knob.y, to.x - knob.x);
+  return {
+    x1: knob.x + Math.cos(angle) * TETHER_INSET.knob,
+    y1: knob.y + Math.sin(angle) * TETHER_INSET.knob,
+    x2: to.x - Math.cos(angle) * TETHER_INSET.cursor,
+    y2: to.y - Math.sin(angle) * TETHER_INSET.cursor,
+    opacity: 0.18 + 0.5 * strength,
+  };
+}
 
 /** Everything drawn between ⊕ and the text, in canvas coordinates. */
 export function linksScene(snapshot: Snapshot): Links | null {
@@ -213,6 +227,10 @@ export function linksScene(snapshot: Snapshot): Links | null {
     words,
     aim: view.aim && aimed === null && view.aim.index === null ? segmentFrom(knob, view.aim.point) : null,
     pull: view.press?.point ? segmentFrom(knob, toCanvas(view.press.point)) : null,
+    tether:
+      view.tether !== null && view.pointer && !view.dragging && !view.press && !view.dial
+        ? tetherOf(knob, toCanvas(view.pointer), view.tether)
+        : null,
     ring: view.hold > 0 ? { cx: knob.x, cy: knob.y, r: RING_R, progress: view.hold } : null,
   };
 }

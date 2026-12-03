@@ -1,41 +1,40 @@
 import { SEED_TEXT } from "./content";
-import { endsSentence, signatureOf, splitWords } from "./text";
-import type { BioState, Generator, Word } from "./types";
-import { clamp01, DEFAULT_WEIGHT } from "./weights";
+import { signatureOf, splitWords } from "./text";
+import type { BioState, Generator, PoleId, Word } from "./types";
 
-const INITIAL_SENTENCES = 3;
+/** Below this a tendency is treated as unset. */
+const MIN_STRENGTH = 0.05;
+/** Long enough to run any generator to its end. */
+const ALL = 100_000;
 
 export type BioAction =
-  | { type: "setWeight"; index: number; weight: number }
-  | { type: "nudgeWeight"; index: number; delta: number }
   | { type: "setLength"; length: number }
   | { type: "changeLength"; delta: number }
-  | { type: "reset" }
-  | { type: "restore"; state: BioState };
-
-function writtenSentences(state: BioState): number {
-  return state.words.slice(state.seedCount).filter((word) => endsSentence(word.text)).length;
-}
+  | { type: "toggleLink"; id: string }
+  | { type: "clearLinks" }
+  | { type: "setTendency"; pole: PoleId; strength: number; at: number }
+  | { type: "removeTendency"; pole: PoleId }
+  | { type: "reset" };
 
 function appendNext(state: BioState, generator: Generator): BioState {
-  const signature = signatureOf(state.words);
+  const signature = signatureOf(state);
   const erased = state.redo.at(-1);
   if (erased?.signature === signature) {
-    return { ...state, words: [...state.words, erased], redo: state.redo.slice(0, -1), fresh: false, atEnd: false };
+    return { ...state, words: [...state.words, erased], redo: state.redo.slice(0, -1), atEnd: false };
   }
 
-  const text = generator.nextWord(state.words, state.seedCount);
+  const text = generator.nextWord(state);
   if (text === null) return { ...state, redo: [], atEnd: true };
 
-  const word: Word = { id: `w${state.serial}`, text, weight: DEFAULT_WEIGHT, signature };
-  return {
-    ...state,
-    words: [...state.words, word],
-    redo: [],
-    serial: state.serial + 1,
-    fresh: false,
-    atEnd: false,
-  };
+  const word: Word = { id: `w${state.serial}`, text, signature };
+  return { ...state, words: [...state.words, word], redo: [], serial: state.serial + 1, atEnd: false };
+}
+
+/** Picks on words that can never come back are dropped; picks on erased words wake up if they return. */
+function prune(state: BioState): BioState {
+  const alive = new Set([...state.words, ...state.redo].map((word) => word.id));
+  const links = state.links.filter((id) => alive.has(id));
+  return links.length === state.links.length ? state : { ...state, links };
 }
 
 function resize(state: BioState, length: number, generator: Generator): BioState {
@@ -48,54 +47,50 @@ function resize(state: BioState, length: number, generator: Generator): BioState
   while (next.words.length < target && !next.atEnd) {
     next = appendNext(next, generator);
   }
-  return next;
+  return prune(next);
 }
 
-function withWeight(state: BioState, index: number, value: number): BioState {
-  const word = state.words[index];
-  const weight = clamp01(value);
-  if (!word || word.weight === weight) return state;
-  const words = state.words.with(index, { ...word, weight });
-  const changed = word.weight.toFixed(2) !== weight.toFixed(2);
-  return { ...state, words, fresh: state.fresh || changed, atEnd: state.atEnd && !changed };
-}
-
-export function createInitialState(generator: Generator): BioState {
-  const seed = splitWords(SEED_TEXT).map(
-    (text, i): Word => ({ id: `s${i}`, text, weight: DEFAULT_WEIGHT, signature: "" }),
-  );
-  let state: BioState = {
-    words: seed,
-    redo: [],
-    seedCount: seed.length,
-    atEnd: false,
-    fresh: false,
-    enterFrom: 0,
-    serial: 0,
-  };
-  while (writtenSentences(state) < INITIAL_SENTENCES && !state.atEnd) {
-    state = appendNext(state, generator);
-  }
-  return { ...state, atEnd: false, enterFrom: state.words.length };
+/** The first sentence only; everything after it is written by the visitor. */
+export function createInitialState(): BioState {
+  const words = splitWords(SEED_TEXT).map((text, i): Word => ({ id: `s${i}`, text, signature: "" }));
+  return { words, redo: [], links: [], tendencies: [], seedCount: words.length, atEnd: false, enterFrom: words.length, serial: 0 };
 }
 
 export function createBioReducer(generator: Generator) {
   return function bioReducer(state: BioState, action: BioAction): BioState {
     switch (action.type) {
-      case "setWeight":
-        return withWeight(state, action.index, action.weight);
-      case "nudgeWeight": {
-        const current = state.words[action.index]?.weight ?? DEFAULT_WEIGHT;
-        return withWeight(state, action.index, Math.round((current + action.delta) * 100) / 100);
-      }
       case "setLength":
-        return resize(state, action.length, generator);
+        return action.length === state.words.length ? state : resize(state, action.length, generator);
       case "changeLength":
         return resize(state, state.words.length + action.delta, generator);
+      case "toggleLink": {
+        const links = state.links.includes(action.id)
+          ? state.links.filter((id) => id !== action.id)
+          : [...state.links, action.id];
+        return { ...state, links, atEnd: false };
+      }
+      case "clearLinks":
+        return state.links.length ? { ...state, links: [], atEnd: false } : state;
+      case "setTendency": {
+        const rest = state.tendencies.filter((t) => t.pole !== action.pole);
+        const tendencies =
+          action.strength < MIN_STRENGTH ? rest : [...rest, { pole: action.pole, strength: action.strength, at: action.at }];
+        return { ...state, tendencies, atEnd: false };
+      }
+      case "removeTendency":
+        return { ...state, tendencies: state.tendencies.filter((t) => t.pole !== action.pole), atEnd: false };
       case "reset":
-        return createInitialState(generator);
-      case "restore":
-        return { ...action.state, enterFrom: action.state.words.length };
+        return createInitialState();
     }
   };
+}
+
+/** How many erased words would come back unchanged; they are shown as ghost text. */
+export function ghostCount(state: BioState): number {
+  return state.redo.at(-1)?.signature === signatureOf(state) ? state.redo.length : 0;
+}
+
+/** Everything that would be written from here with the current picks and tendencies. */
+export function projectAhead(state: BioState, generator: Generator): readonly Word[] {
+  return resize(state, ALL, generator).words.slice(state.words.length);
 }

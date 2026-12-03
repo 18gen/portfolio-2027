@@ -1,10 +1,7 @@
-import { ArrowUp } from "lucide-react";
 import { useRef, type ComponentProps } from "react";
 
 import { useAnchoredPosition, type AnchoredPositionOptions } from "@/hooks/use-anchored-position";
 import { cn } from "@/lib/utils";
-
-import { weightColor } from "../model/weights";
 
 type FloatingLabelProps = AnchoredPositionOptions & ComponentProps<"span">;
 
@@ -19,31 +16,6 @@ function FloatingLabel({ container, anchor, resolve, side, gap, inset, className
 }
 
 type AnchorProps = Pick<AnchoredPositionOptions, "container" | "anchor" | "resolve">;
-
-const belowUnderline = (anchor: Element) => parseFloat(getComputedStyle(anchor).fontSize) * 0.1;
-
-export function ValueTag({ weight, ...anchor }: AnchorProps & { weight: number }) {
-  return (
-    <FloatingLabel
-      {...anchor}
-      side="bottom"
-      gap={belowUnderline}
-      aria-hidden
-      className="bg-background px-[0.3em] pt-px text-[clamp(11px,0.95cqi,14px)] leading-[1.2] tracking-[0.02em] whitespace-nowrap tabular-nums"
-      style={{ color: weightColor(weight) }}
-    >
-      {weight.toFixed(2)}
-    </FloatingLabel>
-  );
-}
-
-export function HintArrow(anchor: AnchorProps) {
-  return (
-    <FloatingLabel {...anchor} side="top" gap={8} aria-hidden className="text-glow">
-      <ArrowUp className="size-6 motion-safe:animate-bounce" />
-    </FloatingLabel>
-  );
-}
 
 export function CaretReadout({
   text,

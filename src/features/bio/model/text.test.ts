@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { endsSentence, signatureOf, splitPunct } from "./text";
+import type { Tendency } from "./types";
 
 describe("splitPunct", () => {
   it("separates trailing punctuation from the word", () => {
@@ -18,9 +19,22 @@ describe("endsSentence", () => {
 });
 
 describe("signatureOf", () => {
-  it("changes when a weight changes by a hundredth", () => {
-    const words = [{ text: "a", weight: 0.5 }];
-    expect(signatureOf(words)).toBe(signatureOf([{ text: "a", weight: 0.501 }]));
-    expect(signatureOf(words)).not.toBe(signatureOf([{ text: "a", weight: 0.51 }]));
+  const words = [
+    { id: "a", text: "I", signature: "" },
+    { id: "b", text: "study", signature: "" },
+  ];
+  const plain = signatureOf({ words, links: [], tendencies: [] });
+
+  it("changes when a word is picked", () => {
+    expect(signatureOf({ words, links: ["b"], tendencies: [] })).not.toBe(plain);
+  });
+
+  it("changes when a tendency changes by a hundredth, in any order", () => {
+    const a: Tendency = { pole: "future", strength: 0.4, at: 2 };
+    const b: Tendency = { pole: "concise", strength: 0.2, at: 2 };
+    expect(signatureOf({ words, links: [], tendencies: [a, b] })).toBe(signatureOf({ words, links: [], tendencies: [b, a] }));
+    expect(signatureOf({ words, links: [], tendencies: [a] })).not.toBe(
+      signatureOf({ words, links: [], tendencies: [{ ...a, strength: 0.41 }] }),
+    );
   });
 });

@@ -1,3 +1,5 @@
+import type { Draft } from "./types";
+
 export function splitWords(text: string): string[] {
   return text.split(" ");
 }
@@ -13,6 +15,12 @@ export function endsSentence(text: string): boolean {
   return /[.!?]$/.test(text);
 }
 
-export function signatureOf(words: readonly { text: string; weight: number }[]): string {
-  return words.map((word) => `${word.text}\u0001${word.weight.toFixed(2)}`).join("\u0002");
+/** Identifies everything the next word depends on: the text, which words are picked, and the tendencies. */
+export function signatureOf({ words, links, tendencies }: Pick<Draft, "words" | "links" | "tendencies">): string {
+  const picked = new Set(links);
+  const leaning = tendencies
+    .map((t) => `${t.pole}:${t.strength.toFixed(2)}`)
+    .sort()
+    .join(",");
+  return `${leaning}\u0004${words.map((word) => word.text + (picked.has(word.id) ? "\u0003" : "")).join("\u0002")}`;
 }

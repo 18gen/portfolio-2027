@@ -25,6 +25,9 @@ export interface Run {
 export interface View {
   /** When this view was made; anything time-based is drawn against it, so rendering stays pure. */
   now: number;
+  /** The pointer over the canvas, in client coordinates. */
+  pointer: Point | null;
+  overWord: boolean;
   /** Where ⊕ is held or was dropped; null means it rests at the end of the text. */
   knobAt: Point | null;
   knobHover: boolean;
@@ -57,6 +60,8 @@ export interface Snapshot {
 
 const INITIAL_VIEW: View = {
   now: 0,
+  pointer: null,
+  overWord: false,
   knobAt: null,
   knobHover: false,
   knobFocus: false,
@@ -227,6 +232,12 @@ export class BioSession {
     }
     this.frame = requestAnimationFrame(this.tick);
   };
+
+  /* ---------- The pointer ---------- */
+
+  point(pointer: Point | null, overWord = false) {
+    this.setView({ pointer, overWord });
+  }
 
   /* ---------- ⊕: drag to write or rewind, drop to keep filling ---------- */
 

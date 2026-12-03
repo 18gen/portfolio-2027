@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { measureLayout, originOf } from "../dom";
 import { useSnapshot } from "../hooks/use-bio-session";
+import { useCanvasControls } from "../hooks/use-canvas-controls";
 import type { BioSession } from "../session";
 import { BioText } from "./bio-text";
 import { Knob } from "./knob";
@@ -14,6 +15,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   const ghosts = useSnapshot(session, (s) => s.ghosts);
   const typed = useSnapshot(session, (s) => s.typed);
   const ref = useRef<HTMLDivElement>(null);
+  const controls = useCanvasControls(session);
 
   useLayoutEffect(() => {
     const measured = ref.current && measureLayout(ref.current);
@@ -39,7 +41,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   }, [session]);
 
   return (
-    <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24">
+    <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
       <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed} />
       <Knob session={session} />
       <KnobLabel session={session} />

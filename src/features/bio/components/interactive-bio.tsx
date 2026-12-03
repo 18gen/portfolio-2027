@@ -8,6 +8,7 @@ import { mockGenerator } from "../model/mock-generator";
 import { BioCanvas } from "./bio-canvas";
 import { BioFooter } from "./bio-footer";
 import { BioHeading } from "./bio-heading";
+import { FxLayer } from "./fx-layer";
 
 /**
  * Drag ⊕ ahead of the text and the next words are written toward it, one at a time; drag it back to
@@ -31,6 +32,7 @@ export function InteractiveBio() {
         <BioCanvas session={session} />
       </div>
       <BioFooter />
+      <FxLayer session={session} />
     </section>
   );
 }

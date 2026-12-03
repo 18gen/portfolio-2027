@@ -53,3 +53,17 @@ export function lengthAt(boxes: readonly Box[], point: Point, lineHeight: number
   const next = line.words.find(({ box }) => point.x < reachOf(box, edge));
   return next ? next.index : line.words.at(-1)!.index + 1;
 }
+
+const HIT_PX = { x: 5, y: 7 };
+
+/** The word under a point, with a little slack around each word. */
+export function wordAt(boxes: readonly Box[], point: Point): number | null {
+  const index = boxes.findIndex(
+    (box) =>
+      point.x >= box.left - HIT_PX.x &&
+      point.x <= box.right + HIT_PX.x &&
+      point.y >= box.top - HIT_PX.y &&
+      point.y <= box.bottom + HIT_PX.y,
+  );
+  return index === -1 ? null : index;
+}

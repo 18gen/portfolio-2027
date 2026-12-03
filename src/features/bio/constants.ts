@@ -15,6 +15,10 @@ export const MODEL = { firstWordMs: 180, wordMs: 38, cachedMs: 25 } as const;
 export const GESTURE = {
   /** Movement before pressing ⊕ turns into a drag. */
   dragPx: 5,
+  /** Around ⊕ the cursor aims at nothing, so pressing ⊕ never picks a word. */
+  quietPx: 18,
+  /** How far outside the text the cursor still aims at it. */
+  aimMarginPx: 48,
 } as const;
 
 export const TIMING = {

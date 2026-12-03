@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lengthAt, linesOf, type Box } from "./geometry";
+import { lengthAt, linesOf, wordAt, type Box } from "./geometry";
 
 const LINE = 30;
 const word = (left: number, right: number, row: number): Box => ({ left, right, top: row * LINE + 8, bottom: row * LINE + 22 });
@@ -37,5 +37,14 @@ describe("lengthAt", () => {
 
   it("is zero when there are no words", () => {
     expect(lengthAt([], { x: 0, y: 0 }, LINE)).toBe(0);
+  });
+});
+
+describe("wordAt", () => {
+  it("finds the word under a point, with a little slack", () => {
+    expect(wordAt(BOXES, { x: 52, y: 15 })).toBe(1);
+    expect(wordAt(BOXES, { x: 94, y: 15 })).toBe(1);
+    expect(wordAt(BOXES, { x: 44, y: 15 })).toBe(0);
+    expect(wordAt(BOXES, { x: 200, y: 15 })).toBeNull();
   });
 });

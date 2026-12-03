@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { mockGenerator } from "./model/mock-generator";
 import { createInitialState, projectAhead } from "./model/reducer";
-import { fxScene, knobPoint, readoutParts } from "./scene";
+import { aimedWord, fxScene, knobPoint, linksScene, readoutParts, wordLink } from "./scene";
 import { INITIAL_VIEW, type Layout, type Snapshot, type View } from "./session";
 
 const LAYOUT: Layout = {
@@ -84,5 +84,47 @@ describe("fxScene", () => {
 
   it("turns hot only while ⊕ is dragged", () => {
     expect(fxScene(snapshot({ pointer: { x: 300, y: 70 }, dragging: true, knobAt: { x: 120, y: 80 } }))?.cross.hot).toBe(true);
+  });
+});
+
+describe("wordLink", () => {
+  const box = { left: 100, right: 180, top: 0, bottom: 20 };
+
+  it("leaves from whichever end of the underline is nearer ⊕", () => {
+    expect(wordLink(box, { x: 20, y: 60 }, true).line).toMatchObject({ x2: 100, y2: 19.5 });
+    expect(wordLink(box, { x: 260, y: 60 }, true).line).toMatchObject({ x2: 180, y2: 19.5 });
+  });
+
+  it("draws the underline only when asked", () => {
+    expect(wordLink(box, { x: 20, y: 60 }, true).underline).toEqual({ x1: 100, y1: 19.5, x2: 180, y2: 19.5 });
+    expect(wordLink(box, { x: 20, y: 60 }, false).underline).toBeNull();
+  });
+});
+
+describe("aimedWord", () => {
+  it("ignores the word that was just clicked", () => {
+    const aim = { index: 3, point: { x: 0, y: 0 } };
+    expect(aimedWord({ aim, quiet: null })).toBe(3);
+    expect(aimedWord({ aim, quiet: 3 })).toBeNull();
+  });
+});
+
+describe("linksScene", () => {
+  const boxes = createInitialState().words.map((_, i) => ({ left: i * 50, right: i * 50 + 40, top: 0, bottom: 20 }));
+
+  it("links picked words in white and the aimed one in orange", () => {
+    const base = snapshot({ aim: { index: 2, point: { x: 110, y: 10 } } });
+    const s: Snapshot = { ...base, layout: { ...LAYOUT, boxes }, state: { ...base.state, links: ["s5"] } };
+    const links = linksScene(s);
+    expect(links?.words.map((w) => [w.key, w.tone, w.underline !== null])).toEqual([
+      ["s5", "link", true],
+      ["aim", "aim", false],
+    ]);
+    expect(links?.aim).toBeNull();
+  });
+
+  it("runs the orange line to the cursor when no word is under it", () => {
+    const links = linksScene(snapshot({ aim: { index: null, point: { x: 20, y: 80 } } }));
+    expect(links?.aim).toMatchObject({ x2: 20, y2: 80 });
   });
 });

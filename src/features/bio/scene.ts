@@ -1,10 +1,15 @@
 import { COPY } from "./constants";
-import type { Point } from "./geometry";
-import type { Snapshot } from "./session";
+import type { Box, Point } from "./geometry";
+import type { Snapshot, View } from "./session";
 
 /** ⊕ rests just after the last word unless it is held or was dropped somewhere. */
 export function knobPoint({ view, layout }: Snapshot): Point | null {
   return view.knobAt ?? layout?.end ?? null;
+}
+
+/** The word the cursor aims at, unless it was just clicked. */
+export function aimedWord({ aim, quiet }: Pick<View, "aim" | "quiet">): number | null {
+  return aim && aim.index !== null && aim.index !== quiet ? aim.index : null;
 }
 
 /** The note beside ⊕: the word count while ⊕ is hovered or focused, or just after it moved the text. */
@@ -122,18 +127,56 @@ function segmentFrom(from: Point, to: Point): Segment | null {
   return { x1: start.x, y1: start.y, x2: to.x, y2: to.y };
 }
 
+export interface WordLink {
+  key: string;
+  /** "link": picked, in white; "aim": under the cursor, in orange. */
+  tone: "link" | "aim";
+  line: Segment | null;
+  underline: Segment | null;
+}
+
+/** A word's underline, and its line from ⊕ to whichever end of the underline is nearer. */
+export function wordLink(box: Box, knob: Point, underline: boolean): Pick<WordLink, "line" | "underline"> {
+  const y = Math.round(box.bottom - 1) + 0.5;
+  const nearLeft = Math.hypot(knob.x - box.left, knob.y - y) < Math.hypot(knob.x - box.right, knob.y - y);
+  return {
+    line: segmentFrom(knob, { x: nearLeft ? box.left : box.right, y }),
+    underline: underline ? { x1: box.left, y1: y, x2: box.right, y2: y } : null,
+  };
+}
+
 export interface Links {
+  words: WordLink[];
+  /** Over the text but not over a word, the orange line runs to the cursor itself. */
+  aim: Segment | null;
   /** While a press writes, a thin hot line from ⊕ to the cursor. */
   pull: Segment | null;
 }
 
 /** Everything drawn between ⊕ and the text, in canvas coordinates. */
 export function linksScene(snapshot: Snapshot): Links | null {
-  const { view, origin } = snapshot;
+  const { view, origin, state, layout } = snapshot;
   const knob = knobPoint(snapshot);
-  if (!knob) return null;
+  if (!knob || !layout) return null;
   const toCanvas = (p: Point) => ({ x: p.x - origin.x, y: p.y - origin.y });
+  const aimed = aimedWord(view);
+  const picked = new Set(state.links);
+
+  const words: WordLink[] = [];
+  state.words.forEach((word, index) => {
+    const box = layout.boxes[index];
+    if (!box || !picked.has(word.id) || index === aimed) return;
+    words.push({ key: word.id, tone: "link", ...wordLink(box, knob, true) });
+  });
+  const aimedBox = aimed === null ? undefined : layout.boxes[aimed];
+  if (aimed !== null && aimedBox) {
+    // A word not picked yet turns orange itself instead of getting an underline.
+    words.push({ key: "aim", tone: "aim", ...wordLink(aimedBox, knob, picked.has(state.words[aimed]?.id ?? "")) });
+  }
+
   return {
+    words,
+    aim: view.aim && aimed === null && view.aim.index === null ? segmentFrom(knob, view.aim.point) : null,
     pull: view.press?.point ? segmentFrom(knob, toCanvas(view.press.point)) : null,
   };
 }

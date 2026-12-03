@@ -1,5 +1,5 @@
-import { MODEL, TIMING } from "./constants";
-import { lengthAt, type Box, type Point } from "./geometry";
+import { GESTURE, MODEL, TIMING } from "./constants";
+import { lengthAt, wordAt, type Box, type Point } from "./geometry";
 import { createBioReducer, createInitialState, ghostCount, projectAhead, type BioAction } from "./model/reducer";
 import type { BioState, Generator, Word } from "./model/types";
 
@@ -30,12 +30,22 @@ export interface Press {
   point: Point | null;
 }
 
+/** Over the text, a line from ⊕ follows the cursor, to the word under it if there is one. */
+export interface Aim {
+  index: number | null;
+  /** Canvas coordinates. */
+  point: Point;
+}
+
 export interface View {
   /** When this view was made; anything time-based is drawn against it, so rendering stays pure. */
   now: number;
   /** The pointer over the canvas, in client coordinates. */
   pointer: Point | null;
   overWord: boolean;
+  aim: Aim | null;
+  /** The word just clicked; it is not aimed at again until the cursor leaves it. */
+  quiet: number | null;
   /** Where ⊕ is held or was dropped; null means it rests at the end of the text. */
   knobAt: Point | null;
   knobHover: boolean;
@@ -71,6 +81,8 @@ export const INITIAL_VIEW: View = {
   now: 0,
   pointer: null,
   overWord: false,
+  aim: null,
+  quiet: null,
   knobAt: null,
   knobHover: false,
   knobFocus: false,
@@ -255,10 +267,38 @@ export class BioSession {
     this.frame = requestAnimationFrame(this.tick);
   };
 
-  /* ---------- The pointer ---------- */
+  /* ---------- The pointer, and picking: over the text, a line from ⊕ follows the cursor ---------- */
 
-  point(pointer: Point | null, overWord = false) {
-    this.setView({ pointer, overWord });
+  /** `onControl`: the pointer is over ⊕ or a chip, which aim at nothing. */
+  point(pointer: Point | null, overWord = false, onControl = false) {
+    const { layout, view, state } = this.snapshot;
+    if (!pointer || !layout) {
+      this.setView({ pointer, overWord: false, aim: null, quiet: null });
+      return;
+    }
+    if (view.dragging || view.press) {
+      this.setView({ pointer, overWord });
+      return;
+    }
+    const at = this.toCanvas(pointer);
+    const knob = view.knobAt ?? layout.end;
+    const margin = GESTURE.aimMarginPx;
+    const overText = at.x > layout.text.left - margin && at.x < layout.text.right + margin && at.y > layout.text.top - margin;
+    const nearKnob = Math.hypot(at.x - knob.x, at.y - knob.y) < GESTURE.quietPx;
+    const ahead = lengthAt(layout.boxes, at, layout.lineHeight, "start") > state.words.length;
+    if (!overText || onControl || nearKnob || ahead) {
+      this.setView({ pointer, overWord, aim: null, quiet: null });
+      return;
+    }
+    const index = wordAt(layout.boxes.slice(0, state.words.length), at);
+    this.setView({ pointer, overWord, aim: { index, point: at }, quiet: index === view.quiet ? view.quiet : null });
+  }
+
+  /** Clicking the word under the cursor picks it, or drops it if it was picked. */
+  pickAimed() {
+    const index = this.view.aim?.index;
+    const word = index === undefined || index === null ? undefined : this.state.words[index];
+    if (word) this.dispatch({ type: "toggleLink", id: word.id }, { quiet: index });
   }
 
   /* ---------- Pressing below the end: one word per click, more while held, never past the cursor ---------- */
@@ -273,7 +313,7 @@ export class BioSession {
   startPress(client: Point) {
     const min = Math.max(this.state.words.length, this.view.press?.min ?? 0) + 1;
     // While a press writes, ⊕ rides the end of the text.
-    this.setView({ press: { min, point: client }, pointer: client, knobAt: null, knobPending: false });
+    this.setView({ press: { min, point: client }, pointer: client, aim: null, knobAt: null, knobPending: false });
     this.wake();
   }
 
@@ -302,7 +342,7 @@ export class BioSession {
   }
 
   grabKnob() {
-    this.setView({ dragging: true });
+    this.setView({ dragging: true, aim: null });
   }
 
   /** ⊕ follows the pointer. Behind the end it cuts at once; ahead of it, the text fills toward ⊕. */

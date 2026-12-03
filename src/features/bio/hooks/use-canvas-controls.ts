@@ -1,13 +1,13 @@
-import { useRef, type PointerEvent } from "react";
+import { useRef, type MouseEvent, type PointerEvent } from "react";
 
 import type { BioSession } from "../session";
 
-const overWord = (target: EventTarget) => target instanceof Element && target.closest("[data-word-index]") !== null;
-/** ⊕, chips and words handle their own presses. */
-const handlesOwnPress = (target: EventTarget) =>
-  target instanceof Element && target.closest("button, [data-word-index]") !== null;
+const within = (target: EventTarget, selector: string) => target instanceof Element && target.closest(selector) !== null;
+const overWord = (target: EventTarget) => within(target, "[data-word-index]");
+/** ⊕ and the chips are buttons with their own handling. */
+const onControl = (target: EventTarget) => within(target, "button");
 
-/** Pointer handling for the writing surface: tracking the cursor, and pressing below the text to write. */
+/** Pointer handling for the writing surface: aiming and picking words, and pressing below the text to write. */
 export function useCanvasControls(session: BioSession) {
   const pressing = useRef<number | null>(null);
 
@@ -20,7 +20,7 @@ export function useCanvasControls(session: BioSession) {
 
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
-      if (event.button !== 0 || handlesOwnPress(event.target)) return;
+      if (event.button !== 0 || onControl(event.target) || overWord(event.target)) return;
       const point = { x: event.clientX, y: event.clientY };
       if (!session.writesAt(point)) return;
       event.preventDefault();
@@ -36,7 +36,10 @@ export function useCanvasControls(session: BioSession) {
         session.movePress(point);
         return;
       }
-      session.point(point, overWord(event.target));
+      session.point(point, overWord(event.target), onControl(event.target));
+    },
+    onClick(event: MouseEvent<HTMLElement>) {
+      if (!onControl(event.target)) session.pickAimed();
     },
     onPointerLeave() {
       if (pressing.current === null) session.point(null);

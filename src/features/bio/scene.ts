@@ -1,5 +1,8 @@
-import { COPY } from "./constants";
+import { COPY, MONO_CHAR_PX } from "./constants";
+import type { Dial } from "./dial";
 import type { Box, Point } from "./geometry";
+import { POLES } from "./model/content";
+import type { BioState, PoleId } from "./model/types";
 import type { Snapshot, View } from "./session";
 
 /** ⊕ rests just after the last word unless it is held or was dropped somewhere. */
@@ -16,7 +19,8 @@ export function aimedWord({ aim, quiet }: Pick<View, "aim" | "quiet">): number |
 export function knobLabel(snapshot: Snapshot): { text: string; at: Point } | null {
   const { view, state } = snapshot;
   const knob = knobPoint(snapshot);
-  if (!knob || view.rewindFrom !== null || view.writing || view.dragging || view.now < view.readoutUntil) return null;
+  if (!knob || view.rewindFrom !== null || view.writing || view.dragging || view.dial) return null;
+  if (view.now < view.readoutUntil) return null;
   if (!view.knobHover && !view.knobFocus && view.now >= view.countUntil) return null;
   return { text: COPY.wordCount(state.words.length), at: { x: knob.x + 18, y: knob.y + 14 } };
 }
@@ -67,8 +71,17 @@ export interface Crosshair {
   hot: boolean;
 }
 
+/** Strengths to show: the slice being edited follows the cursor, the others keep what is set. */
+export function dialValues(state: BioState, dial: Dial): Record<PoleId, number> {
+  const strength = (pole: PoleId) => state.tendencies.find((t) => t.pole === pole)?.strength ?? 0;
+  return Object.fromEntries(
+    POLES.map(({ id }) => [id, dial.pole === id ? dial.strength : strength(id)]),
+  ) as Record<PoleId, number>;
+}
+
 export interface Fx {
-  cross: Crosshair;
+  dial: { dial: Dial; values: Record<PoleId, number> } | null;
+  cross: Crosshair | null;
   dot: { x: number; y: number; hot: boolean } | null;
   readout: { x: number; y: number; parts: ReadoutPart[] } | null;
 }
@@ -83,8 +96,17 @@ const READOUT_OFFSET = { x: 14, y: 26 };
  * dragged. Over ⊕ the dot gets out of the way and the crosshair centres on ⊕ itself.
  */
 export function fxScene(snapshot: Snapshot): Fx | null {
-  const { view, layout, origin } = snapshot;
+  const { view, layout, origin, state } = snapshot;
   if (!layout) return null;
+  // While the dial is open it is all there is, with a plain dot for the cursor.
+  if (view.dial) {
+    return {
+      dial: { dial: view.dial, values: dialValues(state, view.dial) },
+      cross: null,
+      dot: view.pointer && { ...view.pointer, hot: false },
+      readout: null,
+    };
+  }
   const knob = knobPoint(snapshot);
   const onKnob = view.dragging || (view.knobHover && !view.press);
   const at = onKnob && knob ? { x: origin.x + knob.x, y: origin.y + knob.y } : view.pointer;
@@ -95,6 +117,7 @@ export function fxScene(snapshot: Snapshot): Fx | null {
 
   const parts = readoutParts(snapshot);
   return {
+    dial: null,
     cross: {
       x: Math.round(at.x) + 0.5,
       y: Math.round(at.y) + 0.5,
@@ -151,7 +174,11 @@ export interface Links {
   aim: Segment | null;
   /** While a press writes, a thin hot line from ⊕ to the cursor. */
   pull: Segment | null;
+  /** Holding ⊕: a ring fills around it until the dial opens. */
+  ring: { cx: number; cy: number; r: number; progress: number } | null;
 }
+
+const RING_R = 19;
 
 /** Everything drawn between ⊕ and the text, in canvas coordinates. */
 export function linksScene(snapshot: Snapshot): Links | null {
@@ -178,5 +205,34 @@ export function linksScene(snapshot: Snapshot): Links | null {
     words,
     aim: view.aim && aimed === null && view.aim.index === null ? segmentFrom(knob, view.aim.point) : null,
     pull: view.press?.point ? segmentFrom(knob, toCanvas(view.press.point)) : null,
+    ring: view.hold > 0 ? { cx: knob.x, cy: knob.y, r: RING_R, progress: view.hold } : null,
   };
+}
+
+export interface Chip {
+  pole: PoleId;
+  label: string;
+  percent: string;
+  x: number;
+  y: number;
+}
+
+const CHIP = { gapPx: 28, insetPx: 12, height: 24, spacing: 26, paddingPx: 36 };
+
+/** Set tendencies are pinned beside the line where they were set, stacked when they would overlap. */
+export function chipsScene({ state, layout }: Snapshot): Chip[] {
+  if (!layout) return [];
+  const used: number[] = [];
+  return state.tendencies.map((tendency) => {
+    const pole = POLES.find(({ id }) => id === tendency.pole);
+    const label = (pole?.label ?? tendency.pole).toLowerCase();
+    const percent = `${Math.round(tendency.strength * 100)}%`;
+    const anchor = layout.boxes[Math.min(tendency.at, state.words.length) - 1];
+    let y = (anchor ? (anchor.top + anchor.bottom) / 2 : layout.end.y) - CHIP.height / 2;
+    while (used.some((u) => Math.abs(u - y) < CHIP.height)) y += CHIP.spacing;
+    used.push(y);
+    const width = CHIP.paddingPx + `${label} ${percent} ×`.length * MONO_CHAR_PX;
+    const x = Math.max(CHIP.insetPx, Math.min(layout.text.right + CHIP.gapPx, layout.width - CHIP.insetPx - width));
+    return { pole: tendency.pole, label, percent, x, y };
+  });
 }

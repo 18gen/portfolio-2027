@@ -1,6 +1,9 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 
+import { useLatest } from "@/hooks/use-latest";
+
 import { GESTURE } from "../constants";
+import { openDial } from "../dial";
 import { lockCursor } from "../dom";
 import type { Point } from "../geometry";
 import type { BioSession } from "../session";
@@ -9,72 +12,104 @@ interface Gesture {
   pointerId: number;
   target: HTMLElement;
   start: Point;
-  /** Where on ⊕ it was grabbed, so it does not jump to the pointer. */
-  grab: Point;
-  dragging: boolean;
+  last: Point;
+  /** ⊕'s centre when it was pressed, in client coordinates. */
+  center: Point;
+  since: number;
+  /** Nothing yet; dragging ⊕; or held long enough to open the dial. */
+  mode: "drag" | "dial" | null;
+  frame: number;
 }
 
 const KEY_STEP: Record<string, 1 | -1> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 const LARGE_STEP = 5;
 
-/** Pointer and keyboard handling for ⊕. */
+/** ⊕: drag to write or rewind, hold for the tendency dial; arrow keys step one word at a time. */
 export function useKnobControls(session: BioSession) {
   const gesture = useRef<Gesture | null>(null);
 
-  const finish = (pointerId?: number) => {
-    const current = gesture.current;
-    if (!current || (pointerId !== undefined && pointerId !== current.pointerId)) return;
+  const end = (current: Gesture) => {
     gesture.current = null;
+    cancelAnimationFrame(current.frame);
     if (current.target.hasPointerCapture(current.pointerId)) current.target.releasePointerCapture(current.pointerId);
     lockCursor(null);
-    session.dropKnob();
+    if (current.mode === "dial") session.closeDial();
+    else session.dropKnob();
   };
 
+  const finish = (event: PointerEvent<HTMLElement>) => {
+    const current = gesture.current;
+    if (current && current.pointerId === event.pointerId) end(current);
+  };
+
+  // Leaving the window mid-gesture ends it; no pointerup would arrive.
+  const latestEnd = useLatest(end);
   useEffect(() => {
     const onBlur = () => {
-      const current = gesture.current;
-      if (!current) return;
-      gesture.current = null;
-      lockCursor(null);
-      session.dropKnob();
+      if (gesture.current) latestEnd.current(gesture.current);
     };
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("blur", onBlur);
       lockCursor(null);
     };
-  }, [session]);
+  }, [latestEnd]);
+
+  /** Fills the hold ring; once full, without the pointer having moved, the dial opens. */
+  const holdStep = (now: number) => {
+    const current = gesture.current;
+    if (!current || current.mode) return;
+    const hold = Math.min(1, (now - current.since) / GESTURE.holdMs);
+    if (hold < 1) {
+      session.holdKnob(hold);
+      current.frame = requestAnimationFrame(holdStep);
+      return;
+    }
+    current.mode = "dial";
+    lockCursor("none");
+    session.openDial(openDial(current.center, window.innerHeight));
+    session.aimDial(current.last);
+  };
 
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
       if (event.button !== 0) return;
       event.preventDefault();
       const box = event.currentTarget.getBoundingClientRect();
+      const point = { x: event.clientX, y: event.clientY };
       event.currentTarget.setPointerCapture(event.pointerId);
       gesture.current = {
         pointerId: event.pointerId,
         target: event.currentTarget,
-        start: { x: event.clientX, y: event.clientY },
-        grab: { x: event.clientX - (box.left + box.width / 2), y: event.clientY - (box.top + box.height / 2) },
-        dragging: false,
+        start: point,
+        last: point,
+        center: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        since: performance.now(),
+        mode: null,
+        frame: requestAnimationFrame(holdStep),
       };
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
       const current = gesture.current;
       if (!current || current.pointerId !== event.pointerId) return;
       // Released outside the window: no pointerup will arrive.
-      if (event.pointerType === "mouse" && !(event.buttons & 1)) return finish(event.pointerId);
-      if (!current.dragging) {
-        if (Math.hypot(event.clientX - current.start.x, event.clientY - current.start.y) < GESTURE.dragPx) return;
-        current.dragging = true;
+      if (event.pointerType === "mouse" && !(event.buttons & 1)) return end(current);
+      const point = { x: event.clientX, y: event.clientY };
+      current.last = point;
+      if (current.mode === "dial") return session.aimDial(point);
+      if (!current.mode) {
+        if (Math.hypot(point.x - current.start.x, point.y - current.start.y) < GESTURE.dragPx) return;
+        current.mode = "drag";
+        cancelAnimationFrame(current.frame);
         lockCursor("none");
         session.grabKnob();
       }
-      session.moveKnob({ x: event.clientX - current.grab.x, y: event.clientY - current.grab.y });
+      // ⊕ keeps the offset it was grabbed at, so it does not jump to the pointer.
+      session.moveKnob({ x: point.x - (current.start.x - current.center.x), y: point.y - (current.start.y - current.center.y) });
     },
-    onPointerUp: (event: PointerEvent<HTMLElement>) => finish(event.pointerId),
-    onPointerCancel: (event: PointerEvent<HTMLElement>) => finish(event.pointerId),
-    onLostPointerCapture: (event: PointerEvent<HTMLElement>) => finish(event.pointerId),
+    onPointerUp: finish,
+    onPointerCancel: finish,
+    onLostPointerCapture: finish,
     onPointerEnter(event: PointerEvent<HTMLElement>) {
       if (event.pointerType !== "touch") session.setKnobHover(true);
     },

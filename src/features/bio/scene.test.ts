@@ -83,7 +83,7 @@ describe("fxScene", () => {
   });
 
   it("turns hot only while ⊕ is dragged", () => {
-    expect(fxScene(snapshot({ pointer: { x: 300, y: 70 }, dragging: true, knobAt: { x: 120, y: 80 } }))?.cross.hot).toBe(true);
+    expect(fxScene(snapshot({ pointer: { x: 300, y: 70 }, dragging: true, knobAt: { x: 120, y: 80 } }))?.cross?.hot).toBe(true);
   });
 });
 

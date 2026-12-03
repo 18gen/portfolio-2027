@@ -1,9 +1,8 @@
+import { MONO_CHAR_PX } from "../constants";
 import { useSnapshot } from "../hooks/use-bio-session";
 import { knobLabel } from "../scene";
 import type { BioSession } from "../session";
 
-/** Monospace glyphs are about 0.6em wide; enough to keep a short label inside the canvas. */
-const CHAR_PX = 7.4;
 const INSET = 10;
 
 export function KnobLabel({ session }: { session: BioSession }) {
@@ -11,7 +10,7 @@ export function KnobLabel({ session }: { session: BioSession }) {
   const label = knobLabel(snapshot);
   if (!label || !snapshot.layout) return null;
 
-  const max = snapshot.layout.width - label.text.length * CHAR_PX - INSET;
+  const max = snapshot.layout.width - label.text.length * MONO_CHAR_PX - INSET;
   return (
     <span
       role="status"

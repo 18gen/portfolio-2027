@@ -25,6 +25,24 @@ export function LinksLayer({ session }: { session: BioSession }) {
       ))}
       {links.aim && <line {...links.aim} className="stroke-hot stroke-1" />}
       {links.pull && <line {...links.pull} className="stroke-hot/55 stroke-1" />}
+      {links.ring && <HoldRing {...links.ring} />}
     </svg>
+  );
+}
+
+function HoldRing({ cx, cy, r, progress }: { cx: number; cy: number; r: number; progress: number }) {
+  const circumference = 2 * Math.PI * r;
+  return (
+    <g className="fill-none stroke-2">
+      <circle cx={cx} cy={cy} r={r} className="stroke-white/16" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        className="stroke-hot"
+        strokeDasharray={`${circumference * progress} ${circumference}`}
+        transform={`rotate(-90 ${cx} ${cy})`}
+      />
+    </g>
   );
 }

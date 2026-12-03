@@ -8,6 +8,7 @@ import type { BioSession } from "../session";
 import { BioText } from "./bio-text";
 import { Knob } from "./knob";
 import { LinksLayer } from "./links-layer";
+import { TendencyChips } from "./tendency-chips";
 import { KnobLabel } from "./knob-label";
 
 /** The writing surface: the text and the empty space under it. Overlays are placed in its coordinates. */
@@ -49,6 +50,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
       <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed} aimed={aimed} />
       <Knob session={session} />
       <KnobLabel session={session} />
+      <TendencyChips session={session} />
     </div>
   );
 }

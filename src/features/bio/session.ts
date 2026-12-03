@@ -1,7 +1,8 @@
 import { GESTURE, MODEL, TIMING } from "./constants";
+import { aimDial, type Dial } from "./dial";
 import { lengthAt, wordAt, type Box, type Point } from "./geometry";
 import { createBioReducer, createInitialState, ghostCount, projectAhead, type BioAction } from "./model/reducer";
-import type { BioState, Generator, Word } from "./model/types";
+import type { BioState, Generator, PoleId, Word } from "./model/types";
 
 /** The text as laid out, relative to the canvas's top-left corner. */
 export interface Layout {
@@ -51,6 +52,9 @@ export interface View {
   knobHover: boolean;
   knobFocus: boolean;
   dragging: boolean;
+  /** How far holding ⊕ has got toward opening the dial (0–1). */
+  hold: number;
+  dial: Dial | null;
   /** Text length when the current rewind began. */
   rewindFrom: number | null;
   /** The text is still filling toward a dropped ⊕. */
@@ -87,6 +91,8 @@ export const INITIAL_VIEW: View = {
   knobHover: false,
   knobFocus: false,
   dragging: false,
+  hold: 0,
+  dial: null,
   rewindFrom: null,
   knobPending: false,
   press: null,
@@ -276,7 +282,7 @@ export class BioSession {
       this.setView({ pointer, overWord: false, aim: null, quiet: null });
       return;
     }
-    if (view.dragging || view.press) {
+    if (view.dragging || view.press || view.dial) {
       this.setView({ pointer, overWord });
       return;
     }
@@ -342,7 +348,7 @@ export class BioSession {
   }
 
   grabKnob() {
-    this.setView({ dragging: true, aim: null });
+    this.setView({ dragging: true, hold: 0, aim: null });
   }
 
   /** ⊕ follows the pointer. Behind the end it cuts at once; ahead of it, the text fills toward ⊕. */
@@ -362,10 +368,38 @@ export class BioSession {
 
   /** ⊕ stays where it was dropped, and the text keeps filling until it reaches it. */
   dropKnob() {
-    this.setView({ dragging: false, rewindFrom: null, knobPending: true, countUntil: performance.now() + TIMING.countMs });
+    this.setView({ dragging: false, hold: 0, rewindFrom: null, knobPending: true, countUntil: performance.now() + TIMING.countMs });
     this.later(TIMING.countMs);
     if (this.goal() > this.state.words.length) this.wake();
     else this.setView({ knobPending: false });
+  }
+
+  /* ---------- Holding ⊕: the tendency dial ---------- */
+
+  holdKnob(hold: number) {
+    this.setView({ hold, aim: null });
+  }
+
+  openDial(dial: Dial) {
+    this.setView({ dial, hold: 0, aim: null });
+  }
+
+  aimDial(pointer: Point) {
+    const dial = this.view.dial;
+    if (dial) this.setView({ dial: aimDial(dial, pointer), pointer });
+  }
+
+  /** Letting go sets the tendency under the pointer; it is pinned beside the line it was set at. */
+  closeDial() {
+    const dial = this.view.dial;
+    this.setView({ dial: null, hold: 0 });
+    if (dial?.pole) {
+      this.dispatch({ type: "setTendency", pole: dial.pole, strength: dial.strength, at: this.state.words.length });
+    }
+  }
+
+  removeTendency(pole: PoleId) {
+    this.dispatch({ type: "removeTendency", pole });
   }
 
   /** Arrow keys on ⊕ write or erase one word at a time; ⊕ rides the end of the text. */

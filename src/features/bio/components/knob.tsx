@@ -32,7 +32,7 @@ export function Knob({ session }: { session: BioSession }) {
       aria-valuetext={COPY.wordCount(count)}
       className={cn(
         "group/knob absolute top-0 left-0 z-[4] -mt-[17px] -ml-[17px] grid size-[34px] cursor-none touch-none place-items-center outline-none",
-        view.dragging || view.writing ? "text-hot" : "text-foreground",
+        view.dragging || view.dial || view.writing ? "text-hot" : "text-foreground",
         !point && "invisible",
       )}
       style={point ? { left: point.x, top: point.y } : undefined}
@@ -49,7 +49,7 @@ export function Knob({ session }: { session: BioSession }) {
             "origin-[17px_17px] transition-[opacity,scale] duration-150",
             view.writing
               ? "opacity-22"
-              : view.dragging
+              : view.dragging || view.dial
                 ? "scale-125 opacity-100"
                 : "opacity-35 group-hover/knob:opacity-90 group-focus-visible/knob:opacity-90",
           )}

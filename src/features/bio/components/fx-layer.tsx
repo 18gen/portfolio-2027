@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useSnapshot } from "../hooks/use-bio-session";
 import { fxScene, type ReadoutTone } from "../scene";
 import type { BioSession } from "../session";
+import { TendencyDial } from "./tendency-dial";
 
 /** Far enough to reach any window edge. */
 const FAR = 1e5;
@@ -27,7 +28,8 @@ export function FxLayer({ session }: { session: BioSession }) {
 
   return createPortal(
     <svg aria-hidden className="pointer-events-none fixed inset-0 z-50 size-full overflow-visible">
-      {fx && <Cross {...fx.cross} />}
+      {fx?.dial && <TendencyDial {...fx.dial} />}
+      {fx?.cross && <Cross {...fx.cross} />}
       {fx?.dot && <circle cx={fx.dot.x} cy={fx.dot.y} r={3} className={fx.dot.hot ? "fill-hot" : "fill-white"} />}
       {fx?.readout && (
         <text

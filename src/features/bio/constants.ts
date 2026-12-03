@@ -10,7 +10,10 @@ export const COPY = {
   droppedPicks: (count: number) => `dropped ${count} ${count === 1 ? "pick" : "picks"}`,
   pickedAtRandom: (count: number) => `picked ${count} at random`,
   nothingToPick: "nothing to pick yet",
-  hint: "Drag ⊕ ahead of the text to keep writing, or back to rewind.",
+  hints: [
+    { lead: "Drag ⊕", rest: ", or press and hold below the text, to keep writing." },
+    { lead: "Click words", rest: " to steer what comes next. Hold ⊕ to set the tone; double-click it to clear." },
+  ],
 } as const;
 
 /** How fast the stand-in model writes. Restored words come back faster than new ones are written. */

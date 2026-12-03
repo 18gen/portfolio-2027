@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { COPY } from "../constants";
 import { useBioSession } from "../hooks/use-bio-session";
 import { mockGenerator } from "../model/mock-generator";
@@ -11,8 +9,9 @@ import { BioHeading } from "./bio-heading";
 import { FxLayer } from "./fx-layer";
 
 /**
- * Drag ⊕ ahead of the text and the next words are written toward it, one at a time; drag it back to
- * rewind. Dropped, ⊕ stays put and the text keeps filling until it gets there.
+ * The biography is written by the visitor. Drag ⊕ ahead of the text, or press and hold below it, and
+ * the next words are written toward the pointer one at a time; drag ⊕ back to rewind. Picked words
+ * steer what comes next, and holding ⊕ opens a dial that sets the tone.
  */
 export function InteractiveBio() {
   const session = useBioSession(mockGenerator);
@@ -20,17 +19,10 @@ export function InteractiveBio() {
   return (
     <section
       aria-label={COPY.section}
-      className="@container relative grid min-w-0 grid-rows-[1fr_auto] overflow-x-clip [-webkit-tap-highlight-color:transparent]"
+      className="relative grid min-w-0 grid-rows-[auto_1fr_auto] overflow-x-clip pt-[clamp(40px,8vw,96px)] text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent] lg:pt-0"
     >
-      <div
-        className={cn(
-          "max-w-[32em] min-w-0 pt-[clamp(40px,10cqi,140px)] text-[clamp(18px,2.8cqi,30px)]",
-          "lg:pt-0 lg:text-[clamp(18px,3.5cqi,30px)]",
-        )}
-      >
-        <BioHeading onReset={() => session.reset()} />
-        <BioCanvas session={session} />
-      </div>
+      <BioHeading onReset={() => session.reset()} />
+      <BioCanvas session={session} />
       <BioFooter />
       <FxLayer session={session} />
     </section>

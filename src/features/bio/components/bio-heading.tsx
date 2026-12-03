@@ -10,7 +10,7 @@ export function BioHeading({ onReset }: { onReset: () => void }) {
   const [spinning, setSpinning] = useState(false);
 
   return (
-    <div className="mb-[0.9em] flex items-center justify-between gap-3 lg:-mt-2">
+    <div className="-mt-2 mb-3.5 flex max-w-[38em] items-center justify-between gap-3">
       <h2 className="text-[12px] leading-[1.4] tracking-[0.28em] text-muted-foreground uppercase">{COPY.eyebrow}</h2>
       <Button
         variant="quiet"

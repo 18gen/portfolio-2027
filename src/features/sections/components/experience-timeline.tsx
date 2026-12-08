@@ -25,6 +25,8 @@ export type TimelineItem = Graph & { key: string; date: string } & (
         job: string;
         lane: number;
         color: string;
+        /** The month it began, e.g. "2024.05"; date is the month it ended. */
+        from: string;
         role: string;
         org: string;
         /** How long, e.g. "3 mo". */
@@ -62,7 +64,8 @@ function vars(values: Record<`--${string}`, string>): CSSProperties {
  *
  * Sizes are CSS variables on the list, so the narrow and wide layouts differ only in CSS:
  * --lw is a lane's width, --gw the graph's, --gut the date column's, --tile a logo's, --ny how far
- * down a row its point sits.
+ * down a row its point sits. From @md the dates have a column of their own, left of the graph; narrower,
+ * they run across the top of each row instead, so the words under them get the whole width.
  */
 export function ExperienceTimeline({
   items,
@@ -140,27 +143,33 @@ export function ExperienceTimeline({
                     }}
                     onBlur={() => setHover((current) => (current === item.job ? null : current))}
                     className={cn(
-                      "flex w-full cursor-pointer items-start gap-3 rounded-md py-2 text-left",
+                      "block w-full cursor-pointer rounded-md py-2 text-left",
                       "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-hot",
                       FADE,
                     )}
                     style={{ opacity: textOpacity(item.job) }}
                   >
-                    {item.logo && <Logo src={item.logo} />}
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className={cn(TITLE, "text-foreground")}>{item.role}</span>
-                      <span className={META}>
-                        <span className="font-medium" style={{ color: item.color }}>
-                          {item.org}
-                        </span>{" "}
-                        · {item.length}
-                        <span className="sr-only">, {item.period}</span>
+                    <span aria-hidden className={DATES}>
+                      <span style={{ color: item.color }}>
+                        {item.from} – {item.date}
+                        <span className="text-muted-foreground"> · {item.length}</span>
                       </span>
+                      <Chevron open={isOpen} />
                     </span>
-                    <ChevronDown
-                      aria-hidden
-                      className={cn("mt-[calc(var(--ny)-16px)] size-4 flex-none text-[#6e7681] transition-transform", MOVE, isOpen && "rotate-180")}
-                    />
+                    <span className={UNDER_DATES}>
+                      {item.logo && <Logo src={item.logo} />}
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className={cn(TITLE, "text-foreground")}>{item.role}</span>
+                        <span className={META}>
+                          <span className="font-medium" style={{ color: item.color }}>
+                            {item.org}
+                          </span>
+                          <span className="hidden @md:inline"> · {item.length}</span>
+                          <span className="sr-only">, {item.period}</span>
+                        </span>
+                      </span>
+                      <Chevron open={isOpen} className="mt-[calc(var(--ny)-16px)] hidden @md:block" />
+                    </span>
                   </button>
                   <div
                     id={panelId}
@@ -220,8 +229,9 @@ export function ExperienceTimeline({
               <li key={item.key} className={cn(ROW, item.logo ? NY_TILE : NY_TEXT)}>
                 <span className={cn(GUTTER, "text-muted-foreground")}>{item.date}</span>
                 {graph}
-                <div className="min-w-0" style={{ paddingBottom: item.space }}>
-                  <div className="flex items-start gap-3 py-2">
+                <div className="min-w-0 py-2" style={{ paddingBottom: item.space + 8 }}>
+                  <p className={cn(DATES, "text-muted-foreground")}>{item.date}</p>
+                  <div className={UNDER_DATES}>
                     {item.logo && <Logo src={item.logo} />}
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className={cn(TITLE, "text-foreground")}>{item.name}</span>
@@ -239,8 +249,9 @@ export function ExperienceTimeline({
             <li key={item.key} className={cn(ROW, NY_TEXT)}>
               <span className={cn(GUTTER, "text-[#6e7681]")}>{item.date}</span>
               {graph}
-              <div className="min-w-0" style={{ paddingBottom: item.space }}>
-                <p className={cn(TITLE, "py-2 text-zinc-400")}>{item.text}</p>
+              <div className="min-w-0 py-2" style={{ paddingBottom: item.space + 8 }}>
+                <p className={cn(DATES, "text-[#6e7681]")}>{item.date}</p>
+                <p className={cn(TITLE, "mt-1.5 text-zinc-400 @md:mt-0")}>{item.text}</p>
               </div>
             </li>
           );
@@ -250,12 +261,26 @@ export function ExperienceTimeline({
   );
 }
 
-const ROW = "grid grid-cols-[var(--gut)_var(--gw)_minmax(0,1fr)] gap-x-(--gap)";
-/** Where a row's point sits: beside the middle of its logo, or beside its first line. */
-const NY_TILE = "[--ny:24px] @md:[--ny:28px]";
-const NY_TEXT = "[--ny:21px] @md:[--ny:21.5px]";
-const GUTTER = "pt-[calc(var(--ny)-10px)] text-right font-mono text-xs leading-5 font-medium whitespace-nowrap @md:text-[13px]";
+const ROW = "grid grid-cols-[var(--gw)_minmax(0,1fr)] gap-x-(--gap) @md:grid-cols-[var(--gut)_var(--gw)_minmax(0,1fr)]";
+/**
+ * Where a row's point sits: narrow, beside the dates across its top (8px down, then half of 18px);
+ * from @md, beside the middle of its logo or its first line.
+ */
+const NY_TILE = "[--ny:17px] @md:[--ny:28px]";
+const NY_TEXT = "[--ny:17px] @md:[--ny:21.5px]";
+/** The date column, from @md. */
+const GUTTER = "hidden pt-[calc(var(--ny)-10px)] text-right font-mono text-[13px] leading-5 font-medium whitespace-nowrap @md:block";
+/** Narrower than @md, the dates run across the top of the row instead. */
+const DATES = "flex h-[18px] items-center justify-between gap-3 font-mono text-[13px] leading-[18px] font-medium whitespace-nowrap @md:hidden";
+/** What sits under those dates: the logo and the words. */
+const UNDER_DATES = "mt-1.5 flex items-start gap-3 @md:mt-0";
 const LINE = "absolute w-0 border-l-3";
+
+function Chevron({ open, className }: { open: boolean; className?: string }) {
+  return (
+    <ChevronDown aria-hidden className={cn("size-4 flex-none text-[#6e7681] transition-transform", MOVE, open && "rotate-180", className)} />
+  );
+}
 
 function Logo({ src }: { src: string }) {
   return (

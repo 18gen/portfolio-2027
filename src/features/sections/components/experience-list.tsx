@@ -49,6 +49,7 @@ export function ExperienceList({ experience, locale }: { experience: Experience;
           lane: lanes[entry.id],
           color: color(entry.id),
           date: dotted(last),
+          from: dotted(first),
           role: entry.role[locale],
           org: entry.org[locale],
           length: formatLength(first, last, locale),

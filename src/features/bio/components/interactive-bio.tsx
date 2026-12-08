@@ -6,7 +6,6 @@ import { COPY, type BioFrameCopy } from "../constants";
 import { useBioSession } from "../hooks/use-bio-session";
 import { mockGenerator } from "../model/mock-generator";
 import { BioCanvas } from "./bio-canvas";
-import { BioFooter } from "./bio-footer";
 import { BioHeading } from "./bio-heading";
 import { FxLayer } from "./fx-layer";
 
@@ -23,11 +22,10 @@ export function InteractiveBio({ copy = COPY }: { copy?: BioFrameCopy }) {
   return (
     <section
       aria-label={copy.section}
-      className="relative grid min-w-0 grid-rows-[auto_1fr_auto] overflow-x-clip text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent]"
+      className="relative grid min-w-0 grid-rows-[auto_1fr] overflow-x-clip text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent]"
     >
-      <BioHeading label={copy.eyebrow} resetLabel={copy.reset} onReset={() => session.reset()} />
+      <BioHeading hints={copy.hints} status={copy.status} resetLabel={copy.reset} onReset={() => session.reset()} />
       <BioCanvas session={session} />
-      <BioFooter hints={copy.hints} />
       {active && <FxLayer session={session} />}
     </section>
   );

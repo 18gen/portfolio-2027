@@ -1,14 +1,15 @@
 /** The words around the biography, which a page may translate. The biography itself stays in English. */
 export interface BioFrameCopy {
   section: string;
-  eyebrow: string;
   reset: string;
+  /** The how-to above the text, run together: each lead in bold, then the rest. */
   hints: readonly { lead: string; rest: string }[];
+  /** The mark beside the reset button while the biography is still being built. */
+  status: string;
 }
 
 export const COPY = {
   section: "Interactive biography",
-  eyebrow: "An interactive biography",
   reset: "Reset the biography",
   text: "Biography text. Pick words to steer what comes next.",
   knob: "Head of the text: drag to write or rewind, hold for the tendency dial",
@@ -19,9 +20,10 @@ export const COPY = {
   pickedAtRandom: (count: number) => `picked ${count} at random`,
   nothingToPick: "nothing to pick yet",
   hints: [
-    { lead: "Drag ⊕", rest: ", or press and hold below the text, to keep writing." },
-    { lead: "Click words", rest: " to steer what comes next. Hold ⊕ to set the tone; double-click it to clear." },
+    { lead: "Drag ⊕", rest: " to write. " },
+    { lead: "Click a word", rest: " to steer what's next." },
   ],
+  status: "In development",
 } as const satisfies BioFrameCopy & Record<string, unknown>;
 
 /** How fast the stand-in model writes. Restored words come back faster than new ones are written. */

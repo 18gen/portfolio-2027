@@ -28,7 +28,7 @@ export const MESSAGES = {
       done: "What I did",
     },
     // The biography's own English copy, kept with the biography.
-    bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
+    bio: { section: COPY.section, reset: COPY.reset, hints: COPY.hints, status: COPY.status },
     askAi: {
       button: "Ask AI about me",
       chatgpt: "Ask ChatGPT",
@@ -81,12 +81,12 @@ export const MESSAGES = {
     },
     bio: {
       section: "インタラクティブな自己紹介",
-      eyebrow: "書き進める自己紹介（英語）",
       reset: "自己紹介をリセット",
       hints: [
-        { lead: "⊕ をドラッグ", rest: "するか、文章の下を長押しすると、続きが書かれます。" },
-        { lead: "単語をクリック", rest: "すると、次に書かれる内容が変わります。⊕ を長押しでトーンを設定、ダブルクリックで解除。" },
+        { lead: "⊕ をドラッグ", rest: "して書く。" },
+        { lead: "単語をクリック", rest: "で続きが変わる。" },
       ],
+      status: "開発中",
     },
     askAi: {
       button: "AIに聞く",

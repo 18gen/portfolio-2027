@@ -76,6 +76,8 @@
   --animate-char-in: char-in 0.45s linear backwards;
   --animate-knob-spin: knob-spin 0.9s linear infinite;
   --animate-reset-spin: reset-spin 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+  /* The in-development mark's dot: a ring that swells and fades. */
+  --animate-dev-pulse: dev-pulse 2.4s ease-out infinite;
 
   @keyframes word-in {
     0% { opacity: 0; color: var(--color-hot); }
@@ -91,6 +93,11 @@
   }
   @keyframes reset-spin {
     to { transform: rotate(-360deg); }
+  }
+  @keyframes dev-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(255 90 31 / 0.6); }
+    70% { box-shadow: 0 0 0 6px rgb(255 90 31 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(255 90 31 / 0); }
   }
 }
 

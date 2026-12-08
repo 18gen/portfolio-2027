@@ -111,9 +111,10 @@ export function SectionTabs({
         ref={bar}
         className={cn(
           "sticky top-(--tabs-top) z-30 bg-background",
-          // From lg, black up to the window's top edge, so nothing scrolls into view above the tabs
-          // (below lg the name strip covers that).
-          "lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-(--tabs-top) lg:before:bg-background",
+          // Black above the row too. Below lg, 8px tucked under the name strip: Safari moves the two
+          // separately and can leave a hairline between them while scrolling, which this fills (at rest it
+          // lies in the empty space above the row). From lg, all the way up to the window's top edge.
+          "before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-background lg:before:h-(--tabs-top)",
           // Below them the band (--tabs-band, 0 at rest), then a 20px fade. At rest the fade lies over the
           // empty gap above the panels.
           "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--tabs-band,0px)+1.25rem)]",

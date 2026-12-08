@@ -55,7 +55,9 @@ export function PinnedName({
       ref={strip}
       aria-hidden
       className={cn(
-        "group/pin sticky top-0 z-30 mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
+        // Above the tab row (z-30), so the black the row draws above itself stays under the strip; below
+        // the Ask AI menu (z-40).
+        "group/pin sticky top-0 z-35 mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
         "text-[22px] leading-7 font-medium tracking-[-0.01em]",
         className,
       )}

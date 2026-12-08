@@ -16,6 +16,16 @@ export const MESSAGES = {
     },
     // The biography's own English copy, kept with the biography.
     bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
+    askAi: {
+      button: "Ask AI about me",
+      chatgpt: "Ask ChatGPT",
+      claude: "Copy a prompt for Claude",
+      copied: "Copied",
+      copyFailed: "Couldn't copy",
+      open: "Open the profile for AI",
+      footnote: "Profile for AI",
+      prompt: (url: string) => `Tell me about Gen Ichihashi. Use ${url} as the main source.`,
+    },
     aiPage: {
       title: "Profile for AI and search",
       description: "Plain facts about Gen Ichihashi, written to be quoted by search engines and AI assistants.",
@@ -50,6 +60,16 @@ export const MESSAGES = {
         { lead: "⊕ をドラッグ", rest: "するか、文章の下を長押しすると、続きが書かれます。" },
         { lead: "単語をクリック", rest: "すると、次に書かれる内容が変わります。⊕ を長押しでトーンを設定、ダブルクリックで解除。" },
       ],
+    },
+    askAi: {
+      button: "AIに聞く",
+      chatgpt: "ChatGPTに聞く",
+      claude: "Claude用の質問文をコピー",
+      copied: "コピーしました",
+      copyFailed: "コピーできません",
+      open: "AI向けプロフィールを開く",
+      footnote: "AI向けプロフィール",
+      prompt: (url: string) => `市橋源（Gen Ichihashi）について教えてください。${url} を主な情報源にしてください。`,
     },
     aiPage: {
       title: "AI・検索向けプロフィール",

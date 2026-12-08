@@ -1,8 +1,9 @@
+import { AskAi } from "@/features/ai/components/ask-ai";
 import { JsonLd } from "@/features/ai/components/json-ld";
 import { profileJsonLd } from "@/features/ai/json-ld";
 import { InteractiveBio } from "@/features/bio/components/interactive-bio";
 import { LanguageSwitch } from "@/features/i18n/language-switch";
-import type { Locale } from "@/features/i18n/locale";
+import { localePath, type Locale } from "@/features/i18n/locale";
 import { MESSAGES } from "@/features/i18n/messages";
 import { PROFILE } from "@/features/profile/profile";
 import { ProfileHeader } from "@/features/profile/profile-header";
@@ -13,8 +14,13 @@ import { WorkGrid } from "@/features/sections/components/work-grid";
 import { ARTICLES, EXPERIENCE, WORK } from "@/features/sections/content";
 import { cn } from "@/lib/utils";
 
+import { siteUrl } from "./site";
+
+const FOOT_LINK = "rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot";
+
 export function HomePage({ locale }: { locale: Locale }) {
   const t = MESSAGES[locale];
+  const aiPath = localePath(locale, "/ai");
 
   return (
     <main
@@ -35,7 +41,32 @@ export function HomePage({ locale }: { locale: Locale }) {
               <LanguageSwitch locale={locale} />
             </div>
           }
-        />
+        >
+          <div className="flex flex-col items-start gap-2.5">
+            <AskAi
+              copy={{
+                button: t.askAi.button,
+                chatgpt: t.askAi.chatgpt,
+                claude: t.askAi.claude,
+                copied: t.askAi.copied,
+                copyFailed: t.askAi.copyFailed,
+                open: t.askAi.open,
+              }}
+              prompt={t.askAi.prompt(siteUrl(aiPath))}
+              profileHref={aiPath}
+            />
+            <p className="font-mono text-xs leading-[18px] text-muted-foreground">
+              {t.askAi.footnote}:{" "}
+              <a href={aiPath} className={FOOT_LINK}>
+                /ai
+              </a>
+              {" · "}
+              <a href="/llms.txt" className={FOOT_LINK}>
+                /llms.txt
+              </a>
+            </p>
+          </div>
+        </ProfileHeader>
       </aside>
       <SectionTabs
         label={t.sections.label}

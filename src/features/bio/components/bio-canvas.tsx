@@ -50,7 +50,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   }, [session]);
 
   return (
-    <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
+    <div ref={ref} lang="en" className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
       <LinksLayer session={session} />
       <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed}
         aimed={aimed}

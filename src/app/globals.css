@@ -53,6 +53,10 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Break Japanese between phrases, not inside words (Chrome; others keep their default). */
+  :lang(ja) {
+    word-break: auto-phrase;
+  }
 }
 
 @theme {

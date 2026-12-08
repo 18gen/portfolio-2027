@@ -1,4 +1,7 @@
 import { InteractiveBio } from "@/features/bio/components/interactive-bio";
+import { LanguageSwitch } from "@/features/i18n/language-switch";
+import type { Locale } from "@/features/i18n/locale";
+import { MESSAGES } from "@/features/i18n/messages";
 import { PROFILE } from "@/features/profile/profile";
 import { ProfileHeader } from "@/features/profile/profile-header";
 import { ArticleList } from "@/features/sections/components/article-list";
@@ -8,7 +11,9 @@ import { WorkGrid } from "@/features/sections/components/work-grid";
 import { ARTICLES, EXPERIENCE, WORK } from "@/features/sections/content";
 import { cn } from "@/lib/utils";
 
-export default function Home() {
+export function HomePage({ locale }: { locale: Locale }) {
+  const t = MESSAGES[locale];
+
   return (
     <main
       className={cn(
@@ -18,16 +23,30 @@ export default function Home() {
       )}
     >
       <aside className="lg:sticky lg:top-(--page-top) lg:self-start">
-        <ProfileHeader profile={PROFILE} />
+        <ProfileHeader
+          profile={PROFILE}
+          locale={locale}
+          // On phones the tab row has no room for it.
+          trailing={
+            <div className="-mr-2 sm:hidden">
+              <LanguageSwitch locale={locale} />
+            </div>
+          }
+        />
       </aside>
       <SectionTabs
-        label="Sections"
+        label={t.sections.label}
+        aside={
+          <div className="-mr-2 hidden sm:block">
+            <LanguageSwitch locale={locale} />
+          </div>
+        }
         className="min-w-0 pt-[clamp(40px,8vw,96px)] lg:pt-0"
         sections={[
-          { id: "biography", label: "Biography", content: <InteractiveBio /> },
-          { id: "experience", label: "Experience", content: <ExperienceList entries={EXPERIENCE} locale="en" /> },
-          { id: "work", label: "Work", content: <WorkGrid entries={WORK} locale="en" /> },
-          { id: "articles", label: "Articles", content: <ArticleList entries={ARTICLES} locale="en" /> },
+          { id: "biography", label: t.sections.biography, content: <InteractiveBio copy={t.bio} /> },
+          { id: "experience", label: t.sections.experience, content: <ExperienceList entries={EXPERIENCE} locale={locale} /> },
+          { id: "work", label: t.sections.work, content: <WorkGrid entries={WORK} locale={locale} /> },
+          { id: "articles", label: t.sections.articles, content: <ArticleList entries={ARTICLES} locale={locale} /> },
         ]}
       />
     </main>

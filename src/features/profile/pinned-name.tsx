@@ -74,7 +74,8 @@ export function PinnedName({
           <span className="flex size-full items-center justify-center bg-white/10 text-[11px] tracking-wide">{initials}</span>
         )}
       </span>
-      <span className={cn("block [transition:translate_520ms_var(--ease-pop)] motion-reduce:transition-none", NAME_SHIFT)}>
+      {/* Only as wide as the name: a box as wide as the strip would reach past the window once moved. */}
+      <span className={cn("block w-fit [transition:translate_520ms_var(--ease-pop)] motion-reduce:transition-none", NAME_SHIFT)}>
         {name}
       </span>
     </p>

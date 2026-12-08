@@ -182,7 +182,8 @@ export function SectionTabs({
             value={section.id}
             keepMounted
             className={cn(
-              "col-start-1 row-start-1 grid min-w-0 rounded-sm text-base focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-white/25",
+              // One column no wider than the panels: what is inside can never widen the page.
+              "col-start-1 row-start-1 grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-sm text-base focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-white/25",
               // In from below when moving right, from above when moving left; out the other way, quicker.
               "motion-safe:[transition:opacity_320ms_ease_60ms,filter_360ms_ease,translate_620ms_var(--ease-spring),scale_620ms_var(--ease-spring)]",
               "motion-safe:data-ending-style:[transition:opacity_180ms_ease,filter_220ms_ease,translate_220ms_ease-out,scale_220ms_ease-out]",

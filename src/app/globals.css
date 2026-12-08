@@ -72,6 +72,9 @@
     /* Keeps what gets focus clear of what sticks above it: the name strip (or the space above the tabs on
        wide screens), then the tab row, its band and its fade (36px + 12px + 20px). */
     scroll-padding-top: calc(var(--tabs-top) + 4.25rem);
+    /* Should anything reach past the window's side, the page still never moves sideways. Here only: on
+       body as well, body would become its own scroller and the sticky name and tabs would stop sticking. */
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground;

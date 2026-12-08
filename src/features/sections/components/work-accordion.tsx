@@ -241,7 +241,10 @@ export function WorkAccordion({
                     </span>
                     <span
                       className={cn(
-                        "min-w-0 flex-1 text-[17px] leading-6 font-medium transition-colors duration-160 lg:text-base lg:leading-[22px]",
+                        // Beside the thumbnail and the stack on a phone there is room for about seven Japanese
+                        // characters: break anywhere, as Safari does, not between whole phrases (Chrome), which
+                        // could not fit. wrap-anywhere does the same for a long English word.
+                        "min-w-0 flex-1 text-[17px] leading-6 font-medium [word-break:normal] wrap-anywhere transition-colors duration-160 lg:text-base lg:leading-[22px]",
                         isOpen ? "text-foreground" : "pr-28 text-[#e4e4e7] group-hover/trigger:text-foreground",
                       )}
                     >

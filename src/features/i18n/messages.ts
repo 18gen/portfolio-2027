@@ -21,6 +21,12 @@ export const MESSAGES = {
       still: (title: string) => `Screenshot of ${title}`,
     },
     articles: { newTab: "(opens in a new tab)" },
+    experience: {
+      status: { graduated: "Graduated", graduating: "Graduating", starting: "Starting" },
+      team: (name: string) => `${name} team`,
+      tools: "Tools",
+      done: "What I did",
+    },
     // The biography's own English copy, kept with the biography.
     bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
     askAi: {
@@ -41,6 +47,7 @@ export const MESSAGES = {
       facts: "Facts",
       factLabels: { name: "Name", otherName: "Name in Japanese", interests: "Interests" },
       experience: "Experience",
+      education: "Education",
       work: "Work",
       articles: "Writing",
       noArticles: "No articles yet.",
@@ -66,6 +73,12 @@ export const MESSAGES = {
       still: (title: string) => `${title}のスクリーンショット`,
     },
     articles: { newTab: "（新しいタブで開きます）" },
+    experience: {
+      status: { graduated: "卒業", graduating: "卒業予定", starting: "入学予定" },
+      team: (name: string) => `${name} チーム`,
+      tools: "使用技術",
+      done: "取り組んだこと",
+    },
     bio: {
       section: "インタラクティブな自己紹介",
       eyebrow: "書き進める自己紹介（英語）",
@@ -92,7 +105,8 @@ export const MESSAGES = {
       updated: "最終更新",
       facts: "基本情報",
       factLabels: { name: "名前", otherName: "英語表記", interests: "関心" },
-      experience: "経歴",
+      experience: "職歴",
+      education: "学歴",
       work: "制作",
       articles: "記事",
       noArticles: "まだ記事はありません。",

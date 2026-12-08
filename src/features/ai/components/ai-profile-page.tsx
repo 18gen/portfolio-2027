@@ -5,6 +5,7 @@ import { localePath, type Locale } from "@/features/i18n/locale";
 import { MESSAGES } from "@/features/i18n/messages";
 import { PROFILE } from "@/features/profile/profile";
 import { ARTICLES, EXPERIENCE, WORK, published } from "@/features/sections/content";
+import { jobPeriod, jobsByDate, schoolsByDate, schoolWhen } from "@/features/sections/experience";
 
 import { nameIn, profileFacts } from "../facts";
 import { profileJsonLd } from "../json-ld";
@@ -18,6 +19,7 @@ const LINK = "rounded-sm transition-colors hover:text-foreground focus-visible:o
  */
 export function AiProfilePage({ locale }: { locale: Locale }) {
   const t = MESSAGES[locale].aiPage;
+  const e = MESSAGES[locale].experience;
   const articles = published(ARTICLES);
 
   return (
@@ -51,7 +53,25 @@ export function AiProfilePage({ locale }: { locale: Locale }) {
         </Section>
 
         <Section title={t.experience}>
-          <Rows rows={published(EXPERIENCE).map((entry) => [entry.period[locale], `${entry.title[locale]} · ${entry.org[locale]}`])} />
+          <Rows
+            rows={jobsByDate(EXPERIENCE).map((job) => [
+              jobPeriod(job, locale),
+              <>
+                {job.role[locale]} · {job.org[locale]}
+                {job.team && <span className="text-muted-foreground"> · {e.team(job.team[locale])}</span>}
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[#d4d4d8] marker:text-white/25">
+                  {job.points[locale].map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+                <span className="mt-1.5 block text-muted-foreground">{job.tech.join(", ")}</span>
+              </>,
+            ])}
+          />
+        </Section>
+
+        <Section title={t.education}>
+          <Rows rows={schoolsByDate(EXPERIENCE).map((school) => [schoolWhen(school, locale), `${school.name[locale]} · ${school.detail[locale]}`])} />
         </Section>
 
         <Section title={t.work}>

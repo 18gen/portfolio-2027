@@ -1,6 +1,8 @@
 import { localePath } from "@/features/i18n/locale";
+import { MESSAGES } from "@/features/i18n/messages";
 import { PROFILE } from "@/features/profile/profile";
 import { ARTICLES, EXPERIENCE, WORK, published } from "@/features/sections/content";
+import { jobPeriod, jobsByDate, schoolsByDate, schoolWhen } from "@/features/sections/experience";
 import { siteUrl } from "@/features/site/site";
 
 import { profileFacts } from "./facts";
@@ -9,6 +11,7 @@ import { profileFacts } from "./facts";
 export function buildLlmsTxt(): string {
   const work = published(WORK);
   const articles = published(ARTICLES);
+  const t = MESSAGES.en.experience;
   const lines = [
     `# ${PROFILE.name.en}`,
     "",
@@ -18,7 +21,14 @@ export function buildLlmsTxt(): string {
     "",
     "## Experience",
     "",
-    ...published(EXPERIENCE).map((entry) => `- ${entry.period.en}: ${entry.title.en}, ${entry.org.en}`),
+    ...jobsByDate(EXPERIENCE).flatMap((job) => {
+      const about = [job.team && t.team(job.team.en), job.tech.join(", ")].filter(Boolean).join("; ");
+      return [`- ${jobPeriod(job, "en")}: ${job.role.en}, ${job.org.en} (${about})`, ...job.points.en.map((point) => `  - ${point}`)];
+    }),
+    "",
+    "## Education",
+    "",
+    ...schoolsByDate(EXPERIENCE).map((school) => `- ${schoolWhen(school, "en")}: ${school.name.en} (${school.detail.en})`),
     "",
     "## Work",
     "",

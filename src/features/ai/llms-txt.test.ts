@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE } from "@/features/profile/profile";
-import { ARTICLES, WORK } from "@/features/sections/content";
+import { ARTICLES, EXPERIENCE, WORK } from "@/features/sections/content";
 
 import { buildLlmsTxt } from "./llms-txt";
 
@@ -23,6 +23,16 @@ describe("buildLlmsTxt", () => {
   it("lists every project and article with its link", () => {
     for (const entry of WORK) expect(text).toContain(entry.href ? `[${entry.title.en}](${entry.href})` : `- ${entry.title.en} (`);
     for (const entry of ARTICLES) expect(text).toContain(`[${entry.title}](${entry.href})`);
+  });
+
+  it("lists every job with what was done there, and every school", () => {
+    for (const job of EXPERIENCE.jobs) {
+      expect(text).toContain(`${job.role.en}, ${job.org.en}`);
+      for (const point of job.points.en) expect(text).toContain(`  - ${point}\n`);
+    }
+    expect(text).toContain("- Jun – Aug 2025: Software Engineer Intern, Woven by Toyota (Arene Simulation team; Python, Blender, Unreal Engine)\n");
+    for (const school of EXPERIENCE.schools) expect(text).toContain(`: ${school.name.en} (${school.detail.en})`);
+    expect(text).toContain("- Starting Apr 2027: Hamamatsu University School of Medicine (Medicine · Shizuoka, Japan)\n");
   });
 
   it("links pages with absolute URLs", () => {

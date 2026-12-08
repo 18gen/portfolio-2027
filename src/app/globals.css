@@ -41,6 +41,12 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --radius: 0.625rem;
+
+  /* The Experience timeline: main is blue; the jobs take warm colours by lane, orange nearest, then yellow, then red. */
+  --branch-main: #58a6ff;
+  --branch-orange: #f0883e;
+  --branch-yellow: #e3b341;
+  --branch-red: #f85149;
 }
 
 @layer base {

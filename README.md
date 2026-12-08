@@ -82,7 +82,8 @@ Rendering is pure: the DOM is measured only in layout effects and event handlers
 ## Editing
 
 - **Profile** (names, headline, summary, status, links): `src/features/profile/profile.ts`. The home page, /ai, JSON-LD and llms.txt are all built from it; bump `updated` when a fact changes. The photo is `public/profile.jpg`.
-- **Experience, Work, Articles**: `src/features/sections/content.ts`, each entry in English and Japanese. Entries marked `draft: true` are placeholders in [brackets]: the home page shows them, while /ai, JSON-LD and llms.txt leave them out. Replace the text and remove the flag.
+- **Experience**: `EXPERIENCE` in `src/features/sections/content.ts`: the jobs (role, company, first and last month, what was done, tools), the schools and the year of birth, in English and Japanese. The timeline works out its own order, lanes and colours from the months: the nearest lane beside main is orange, the next yellow, the next red. A logo is a square picture in `public/experience`; an entry without one has no tile.
+- **Work, Articles**: `WORK` and `ARTICLES` in the same file, each entry in English and Japanese, with pictures and videos in `public/work` and `public/articles`. Entries marked `draft: true` are placeholders in [brackets]: the home page shows them, while /ai, JSON-LD and llms.txt leave them out. Replace the text and remove the flag.
 - **Interface copy** (tab names, the Ask AI menu, /ai headings) in both languages: `src/features/i18n/messages.ts`.
 - **Biography text**: `src/features/bio/model/content.ts`. `SEED_TEXT` is the fixed first sentence; `CANDIDATES` are the sentences the generator can write. The sentences marked as placeholders only restate the real facts and should be replaced.
 - **Copy and feel** (labels, gesture distances, writing speed, dial size): `src/features/bio/constants.ts`.

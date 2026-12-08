@@ -78,7 +78,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         className="min-w-0 pt-[clamp(40px,8vw,96px)] lg:pt-0"
         sections={[
           { id: "biography", label: t.sections.biography, content: <InteractiveBio copy={t.bio} /> },
-          { id: "experience", label: t.sections.experience, content: <ExperienceList entries={EXPERIENCE} locale={locale} /> },
+          { id: "experience", label: t.sections.experience, content: <ExperienceList experience={EXPERIENCE} locale={locale} /> },
           { id: "work", label: t.sections.work, content: <WorkList entries={WORK} locale={locale} /> },
           { id: "articles", label: t.sections.articles, content: <ArticleList entries={ARTICLES} locale={locale} /> },
         ]}

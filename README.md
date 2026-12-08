@@ -74,14 +74,14 @@ src/
       hooks/           pointer and keyboard handling for ⊕, the canvas and the words
       components/      the biography UI
       constants.ts     copy and tuning values
-    profile/           the facts about Gen: names, headline, summary, status, links
+    profile/           the facts about Gen: names, summary, status, links
 ```
 
 Rendering is pure: the DOM is measured only in layout effects and event handlers, and anything time-based is drawn against a timestamp kept in the session.
 
 ## Editing
 
-- **Profile** (names, headline, summary, status, links): `src/features/profile/profile.ts`. The home page, /ai, JSON-LD and llms.txt are all built from it; bump `updated` when a fact changes. The photo is `public/profile.jpg`.
+- **Profile** (names, summary, status, links): `src/features/profile/profile.ts`. The home page, /ai, JSON-LD and llms.txt are all built from it; bump `updated` when a fact changes. The photo is `public/profile.jpg`.
 - **Experience**: `EXPERIENCE` in `src/features/sections/content.ts`: the jobs (role, company, first and last month, what was done, tools), the schools and the year of birth, in English and Japanese. The timeline works out its own order, lanes and colours from the months: the nearest lane beside main is orange, the next yellow, the next red. A logo is a square picture in `public/experience`; an entry without one has no tile.
 - **Work, Articles**: `WORK` and `ARTICLES` in the same file, each entry in English and Japanese, with pictures and videos in `public/work` and `public/articles`. Entries marked `draft: true` are placeholders in [brackets]: the home page shows them, while /ai, JSON-LD and llms.txt leave them out. Replace the text and remove the flag.
 - **Interface copy** (tab names, the Ask AI menu, /ai headings) in both languages: `src/features/i18n/messages.ts`.

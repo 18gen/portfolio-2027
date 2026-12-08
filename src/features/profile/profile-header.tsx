@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { BRAND_ICONS } from "./brand-icons";
 import type { Profile } from "./profile";
 
-/** A column at every width: photo, name, then one line per school. The photo is larger from lg up. */
+/** A column at every width: photo, name, then the social links. The photo is larger from lg up. */
 export function ProfileHeader({
   profile,
   locale,
@@ -45,16 +45,7 @@ export function ProfileHeader({
             </AvatarFallback>
           )}
         </Avatar>
-        <div className="min-w-0">
-          <h1 className={cn("text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl", nameClassName)}>{profile.name[locale]}</h1>
-          <p className="mt-1.5 text-[15px] leading-[23px] text-muted-foreground lg:mt-2">
-            {profile.headline[locale].map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </p>
-        </div>
+        <h1 className={cn("min-w-0 text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl", nameClassName)}>{profile.name[locale]}</h1>
       </div>
 
       <div className="flex items-center justify-between gap-3">

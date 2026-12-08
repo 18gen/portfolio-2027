@@ -1,6 +1,6 @@
 # portfolio-2027
 
-Gen Ichihashi's portfolio, in English (`/`) and Japanese (`/ja`). The home page has four tabs: Biography, Experience, Work and Articles. The selected tab is a white pill that springs into place, and the tab row stays at the top of the window as the page scrolls (level with the profile on wide screens; on phones under the name, which stays at the top too, with a small photo popping in beside it); every panel is rendered on the server, so its text is in the HTML.
+Gen Ichihashi's portfolio, in English (`/`) and Japanese (`/ja`). The home page has four tabs: Biography, Experience, Work and Articles. The selected tab is a white pill that springs into place, and the tab row stays at the top of the window as the page scrolls (level with the profile on wide screens; on phones under the name, which stays at the top too, with a small photo popping in beside it). On a touch screen the panels can also be swiped sideways to the next tab. Every panel is rendered on the server, so its text is in the HTML.
 
 The Biography tab is an **interactive biography** that the visitor writes. It opens with one sentence, and ⊕ sits at its end:
 

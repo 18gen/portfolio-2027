@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 import { PanelActive } from "../panel-active";
+import { usePanelSwipe } from "../use-panel-swipe";
 
 export interface Section {
   id: string;
@@ -39,7 +40,7 @@ interface Ghost {
  * turn black because a dark copy of the label row moves inside it. A faint ghost follows the pointer.
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
  * The tab row sticks at --tabs-top as the page scrolls (under the name strip below lg); the panels pass
- * under it and fade out.
+ * under it and fade out. On a touch screen the panels can also be swiped sideways to the next tab.
  */
 export function SectionTabs({
   sections,
@@ -66,6 +67,21 @@ export function SectionTabs({
     const depth = depthUnder(root.current, bar.current, panels.current);
     if (depth > 0.5) window.scrollBy({ top: -depth, behavior: "instant" });
   };
+
+  const index = Math.max(0, sections.findIndex((section) => section.id === value));
+  const swipe = usePanelSwipe({
+    panels,
+    index,
+    count: sections.length,
+    onSwipe: (next, direction) => {
+      const section = sections[next];
+      if (!section) return;
+      // Read by the panels: the new one comes in from the side the finger left, not from below.
+      root.current?.setAttribute("data-swipe", direction < 0 ? "next" : "prev");
+      setValue(section.id);
+      showPanelStart();
+    },
+  });
 
   // The band grows with the first pixels the panels slide under the row, so nothing changes at rest.
   useEffect(() => {
@@ -101,6 +117,10 @@ export function SectionTabs({
       value={value}
       onValueChange={(next) => {
         if (typeof next !== "string") return;
+        // A tap or a key: the panels move as usual, whatever a swipe last left on them.
+        root.current?.removeAttribute("data-swipe");
+        swipe.handBack(index);
+        swipe.handBack(sections.findIndex((section) => section.id === next));
         setValue(next);
         showPanelStart();
       }}
@@ -111,6 +131,9 @@ export function SectionTabs({
         ref={bar}
         className={cn(
           "sticky top-(--tabs-top) z-30 bg-background",
+          // Below lg as wide as the window, like the name strip, so a panel swiped sideways passes under
+          // the row, its band and its fade in the page's side margins too; the tabs keep their place.
+          "max-lg:mx-[calc(-1*var(--page-x))] max-lg:px-(--page-x)",
           // Black above the row too. Below lg, 8px tucked under the name strip: Safari moves the two
           // separately and can leave a hairline between them while scrolling, which this fills (at rest it
           // lies in the empty space above the row). From lg, all the way up to the window's top edge.
@@ -176,7 +199,8 @@ export function SectionTabs({
         </div>
       </div>
 
-      <div ref={panels} className="grid min-w-0 flex-1">
+      {/* Up and down, and pinching, stay the browser's; sideways moves come to the swipe. */}
+      <div ref={panels} className="grid min-w-0 flex-1 touch-pan-y touch-pinch-zoom" {...swipe.handlers}>
         {sections.map((section) => (
           <TabsContent
             key={section.id}
@@ -192,6 +216,9 @@ export function SectionTabs({
               "data-[activation-direction=left]:data-starting-style:-translate-y-1.5",
               "data-ending-style:pointer-events-none data-ending-style:-translate-y-1.5 data-ending-style:scale-99 data-ending-style:opacity-0 data-ending-style:blur-[6px]",
               "data-[activation-direction=left]:data-ending-style:translate-y-2.5",
+              // After a swipe, in from the side the finger left (it carries the old panel out itself).
+              "in-data-[swipe=next]:data-starting-style:translate-x-1/4 in-data-[swipe=prev]:data-starting-style:-translate-x-1/4",
+              "in-data-swipe:data-starting-style:translate-y-0!",
             )}
           >
             <PanelActive value={section.id === value}>{section.content}</PanelActive>

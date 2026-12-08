@@ -1,6 +1,11 @@
 import { InteractiveBio } from "@/features/bio/components/interactive-bio";
 import { PROFILE } from "@/features/profile/profile";
 import { ProfileHeader } from "@/features/profile/profile-header";
+import { ArticleList } from "@/features/sections/components/article-list";
+import { ExperienceList } from "@/features/sections/components/experience-list";
+import { SectionTabs } from "@/features/sections/components/section-tabs";
+import { WorkGrid } from "@/features/sections/components/work-grid";
+import { ARTICLES, EXPERIENCE, WORK } from "@/features/sections/content";
 import { cn } from "@/lib/utils";
 
 export default function Home() {
@@ -15,7 +20,16 @@ export default function Home() {
       <aside className="lg:sticky lg:top-(--page-top) lg:self-start">
         <ProfileHeader profile={PROFILE} />
       </aside>
-      <InteractiveBio />
+      <SectionTabs
+        label="Sections"
+        className="min-w-0 pt-[clamp(40px,8vw,96px)] lg:pt-0"
+        sections={[
+          { id: "biography", label: "Biography", content: <InteractiveBio /> },
+          { id: "experience", label: "Experience", content: <ExperienceList entries={EXPERIENCE} locale="en" /> },
+          { id: "work", label: "Work", content: <WorkGrid entries={WORK} locale="en" /> },
+          { id: "articles", label: "Articles", content: <ArticleList entries={ARTICLES} locale="en" /> },
+        ]}
+      />
     </main>
   );
 }

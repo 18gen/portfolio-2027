@@ -1,0 +1,139 @@
+"use client";
+
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { useState, type PointerEvent, type ReactNode } from "react";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+
+import { PanelActive } from "../panel-active";
+
+export interface Section {
+  id: string;
+  label: string;
+  content: ReactNode;
+}
+
+/** The tabs and the dark copy of their labels inside the pill share this box, so the two line up exactly. */
+const TAB_BOX = "flex h-8 flex-none items-center px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5";
+
+interface Ghost {
+  x: number;
+  width: number;
+  shown: boolean;
+  /** False when the ghost appears, so it fades in where the pointer is instead of sliding from its last spot. */
+  slides: boolean;
+}
+
+/**
+ * Sections as tabs. The selected tab is a white pill that springs to its place; the labels it covers
+ * turn black because a dark copy of the label row moves inside it. A faint ghost follows the pointer.
+ * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
+ */
+export function SectionTabs({
+  sections,
+  label,
+  aside,
+  className,
+}: {
+  sections: readonly Section[];
+  label: string;
+  /** Shown at the right end of the tab row. */
+  aside?: ReactNode;
+  className?: string;
+}) {
+  const [value, setValue] = useState(sections[0]?.id);
+  const [ghost, setGhost] = useState<Ghost | null>(null);
+
+  const follow = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch") return;
+    const tab = event.currentTarget;
+    setGhost((last) => ({ x: tab.offsetLeft, width: tab.offsetWidth, shown: true, slides: last?.shown ?? false }));
+  };
+
+  return (
+    <Tabs
+      value={value}
+      onValueChange={(next) => {
+        if (typeof next === "string") setValue(next);
+      }}
+      className={cn("grid grid-rows-[auto_1fr] gap-[clamp(28px,3.2vw,36px)]", className)}
+    >
+      <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <TabsList
+          aria-label={label}
+          activateOnFocus
+          onPointerLeave={() => setGhost((last) => last && { ...last, shown: false })}
+          className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-8"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-0 rounded-lg bg-white/6",
+              ghost?.shown ? "opacity-100" : "opacity-0",
+              ghost?.slides
+                ? "[transition:opacity_160ms_ease,translate_620ms_var(--ease-spring),width_620ms_var(--ease-spring)]"
+                : "transition-opacity duration-160",
+              "motion-reduce:transition-none",
+            )}
+            style={{ width: ghost?.width ?? 0, translate: `${ghost?.x ?? 0}px 0` }}
+          />
+          {sections.map((section) => (
+            <TabsTrigger
+              key={section.id}
+              value={section.id}
+              onPointerEnter={follow}
+              className={cn(
+                TAB_BOX,
+                "rounded-lg border-0 py-0 text-muted-foreground after:hidden transition-colors duration-200 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
+                "data-active:bg-transparent data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-transparent group-data-[variant=default]/tabs-list:data-active:shadow-none",
+                "focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot",
+              )}
+            >
+              {section.label}
+            </TabsTrigger>
+          ))}
+          <TabsPrimitive.Indicator
+            renderBeforeHydration
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-0 z-10 flex gap-0.5 rounded-lg bg-foreground text-background",
+              // Right and bottom come from the tab's size: --active-tab-right/bottom count the list's overflow too.
+              "[clip-path:inset(var(--active-tab-top)_calc(100%-var(--active-tab-left)-var(--active-tab-width))_calc(100%-var(--active-tab-top)-var(--active-tab-height))_var(--active-tab-left)_round_var(--radius-lg))]",
+              "transition-[clip-path] duration-620 ease-spring motion-reduce:transition-none",
+            )}
+          >
+            {sections.map((section) => (
+              <span key={section.id} className={TAB_BOX}>
+                {section.label}
+              </span>
+            ))}
+          </TabsPrimitive.Indicator>
+        </TabsList>
+        {aside}
+      </div>
+
+      <div className="grid min-w-0">
+        {sections.map((section) => (
+          <TabsContent
+            key={section.id}
+            value={section.id}
+            keepMounted
+            className={cn(
+              "col-start-1 row-start-1 grid min-w-0 rounded-sm text-base focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-white/25",
+              // In from below when moving right, from above when moving left; out the other way, quicker.
+              "motion-safe:[transition:opacity_320ms_ease_60ms,filter_360ms_ease,translate_620ms_var(--ease-spring),scale_620ms_var(--ease-spring)]",
+              "motion-safe:data-ending-style:[transition:opacity_180ms_ease,filter_220ms_ease,translate_220ms_ease-out,scale_220ms_ease-out]",
+              "data-starting-style:translate-y-2.5 data-starting-style:scale-99 data-starting-style:opacity-0 data-starting-style:blur-[6px]",
+              "data-[activation-direction=left]:data-starting-style:-translate-y-1.5",
+              "data-ending-style:pointer-events-none data-ending-style:-translate-y-1.5 data-ending-style:scale-99 data-ending-style:opacity-0 data-ending-style:blur-[6px]",
+              "data-[activation-direction=left]:data-ending-style:translate-y-2.5",
+            )}
+          >
+            <PanelActive value={section.id === value}>{section.content}</PanelActive>
+          </TabsContent>
+        ))}
+      </div>
+    </Tabs>
+  );
+}

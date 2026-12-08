@@ -1,5 +1,7 @@
 "use client";
 
+import { usePanelActive } from "@/features/sections/panel-active";
+
 import { COPY, type BioFrameCopy } from "../constants";
 import { useBioSession } from "../hooks/use-bio-session";
 import { mockGenerator } from "../model/mock-generator";
@@ -15,16 +17,18 @@ import { FxLayer } from "./fx-layer";
  */
 export function InteractiveBio({ copy = COPY }: { copy?: BioFrameCopy }) {
   const session = useBioSession(mockGenerator);
+  // The overlay is fixed to the window, so it would show over the other tabs; the session keeps running.
+  const active = usePanelActive();
 
   return (
     <section
       aria-label={copy.section}
-      className="relative grid min-w-0 grid-rows-[auto_1fr_auto] overflow-x-clip pt-[clamp(40px,8vw,96px)] text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent] lg:pt-0"
+      className="relative grid min-w-0 grid-rows-[auto_1fr_auto] overflow-x-clip text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent]"
     >
       <BioHeading label={copy.eyebrow} resetLabel={copy.reset} onReset={() => session.reset()} />
       <BioCanvas session={session} />
       <BioFooter hints={copy.hints} />
-      <FxLayer session={session} />
+      {active && <FxLayer session={session} />}
     </section>
   );
 }

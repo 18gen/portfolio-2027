@@ -5,6 +5,7 @@ import { InteractiveBio } from "@/features/bio/components/interactive-bio";
 import { LanguageSwitch } from "@/features/i18n/language-switch";
 import { localePath, type Locale } from "@/features/i18n/locale";
 import { MESSAGES } from "@/features/i18n/messages";
+import { PinnedName } from "@/features/profile/pinned-name";
 import { PROFILE } from "@/features/profile/profile";
 import { ProfileHeader } from "@/features/profile/profile-header";
 import { ArticleList } from "@/features/sections/components/article-list";
@@ -32,23 +33,20 @@ export function HomePage({ locale }: { locale: Locale }) {
     >
       <JsonLd data={profileJsonLd(locale)} />
       {/*
-        Below lg the name stays at the top of the window and the tab row stops under it. A sticky element
-        cannot leave its parent, so this copy spans the whole grid column, drawn exactly over the profile's
-        own name (photo 80px + gap 16px, less its own 8px top padding), which is then made invisible.
+        Below lg the name stays at the top of the window (with the photo popping in beside it) and the tab
+        row stops under it. A sticky element cannot leave its parent, so this copy spans the whole grid
+        column, drawn exactly over the profile's own name (photo 80px + gap 16px, less its own 8px top
+        padding), which is then made invisible.
         It reaches both edges of the window in solid black, so iPhone Safari paints its status bar black
         too: Safari never draws sticky content above the window's top edge, and otherwise shows the page
         scrolling behind the clock.
       */}
-      <p
-        aria-hidden
-        className={cn(
-          "sticky top-0 z-30 col-start-1 row-span-full mt-22 self-start lg:hidden",
-          "mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
-          "text-[22px] leading-7 font-medium tracking-[-0.01em]",
-        )}
-      >
-        {PROFILE.name[locale]}
-      </p>
+      <PinnedName
+        name={PROFILE.name[locale]}
+        photo={PROFILE.photo}
+        initials={PROFILE.initials}
+        className="col-start-1 row-span-full mt-22 self-start lg:hidden"
+      />
       {/* Placed by hand: the name above shares their column, so automatic placement would push them aside. */}
       <aside className="col-start-1 row-start-1 lg:sticky lg:top-(--page-top) lg:self-start">
         <ProfileHeader

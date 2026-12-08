@@ -1,0 +1,82 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef } from "react";
+
+import { cn } from "@/lib/utils";
+
+/** The photo (28px) and a 10px gap: how far the name moves over once it sticks. */
+const NAME_SHIFT = "group-data-stuck/pin:translate-x-[38px]";
+
+/**
+ * The name that stays at the top of the window below lg, a black strip as wide as the window (the page
+ * places it). Once it sticks, a small photo pops in on its left and the name moves over to make room;
+ * both go back when it lets go. Decorative: the profile's own heading carries the name for everyone else.
+ */
+export function PinnedName({
+  name,
+  photo,
+  initials,
+  className,
+}: {
+  name: string;
+  /** The profile photo; its initials are shown without it. */
+  photo?: string;
+  initials: string;
+  className?: string;
+}) {
+  const strip = useRef<HTMLParagraphElement>(null);
+
+  // Stuck once its top reaches the window's top edge. Set on the element, so scrolling never re-renders.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const el = strip.current;
+      // Not shown from lg up (offsetParent is null under display: none).
+      if (!el || !el.offsetParent) return;
+      el.toggleAttribute("data-stuck", el.getBoundingClientRect().top < 0.5);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
+  return (
+    <p
+      ref={strip}
+      aria-hidden
+      className={cn(
+        "group/pin sticky top-0 z-30 mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
+        "text-[22px] leading-7 font-medium tracking-[-0.01em]",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "pointer-events-none absolute top-2 left-(--page-x) size-7 overflow-hidden rounded-full outline-1 -outline-offset-1 outline-white/15",
+          "scale-40 opacity-0 group-data-stuck/pin:scale-100 group-data-stuck/pin:opacity-100",
+          "[transition:scale_520ms_var(--ease-pop),opacity_160ms_ease] motion-reduce:transition-none",
+        )}
+      >
+        {photo ? (
+          // The profile photo's own sizes, so the browser reuses the file it already has.
+          <Image src={photo} alt="" fill sizes="(min-width: 1024px) 112px, 80px" className="object-cover" />
+        ) : (
+          <span className="flex size-full items-center justify-center bg-white/10 text-[11px] tracking-wide">{initials}</span>
+        )}
+      </span>
+      <span className={cn("block [transition:translate_520ms_var(--ease-pop)] motion-reduce:transition-none", NAME_SHIFT)}>
+        {name}
+      </span>
+    </p>
+  );
+}

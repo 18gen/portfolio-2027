@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { measureLayout, originOf } from "../dom";
+import { isRendered, measureLayout, originOf } from "../dom";
 import { useSnapshot } from "../hooks/use-bio-session";
 import { useCanvasControls } from "../hooks/use-canvas-controls";
 import { useWordKeys } from "../hooks/use-word-keys";
@@ -36,7 +36,9 @@ export function BioCanvas({ session }: { session: BioSession }) {
       const measured = measureLayout(canvas);
       if (measured) session.setLayout(measured.layout, measured.origin);
     };
-    const follow = () => session.setOrigin(originOf(canvas));
+    const follow = () => {
+      if (isRendered(canvas)) session.setOrigin(originOf(canvas));
+    };
     const observer = new ResizeObserver(remeasure);
     observer.observe(canvas);
     window.addEventListener("scroll", follow, { passive: true });
@@ -48,7 +50,7 @@ export function BioCanvas({ session }: { session: BioSession }) {
   }, [session]);
 
   return (
-    <div ref={ref} className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
+    <div ref={ref} lang="en" className="relative min-h-[46vh] cursor-none pt-1.5 pb-24" {...controls}>
       <LinksLayer session={session} />
       <BioText state={state} ahead={ahead} ghosts={ghosts} typed={typed}
         aimed={aimed}

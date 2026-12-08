@@ -12,7 +12,7 @@ export function TendencyChips({ session }: { session: BioSession }) {
       type="button"
       aria-label={COPY.removeTendency(chip.label)}
       onClick={() => session.removeTendency(chip.pole)}
-      className="group/chip absolute top-0 left-0 z-[3] inline-flex h-6 items-center gap-[7px] rounded-md pr-2 pl-[7px] font-mono text-xs font-medium whitespace-nowrap text-muted-foreground outline-none bg-background hover:bg-[#141417] hover:text-foreground focus-visible:outline-2 focus-visible:outline-hot before:size-[7px] before:rounded-full before:bg-hot before:content-['']"
+      className="group/chip absolute top-0 left-0 z-[3] inline-flex h-6 items-center gap-[7px] rounded-md pr-2 pl-[7px] font-mono text-xs font-medium whitespace-nowrap text-muted-foreground outline-none bg-background hover:bg-[#141417] hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-hot before:size-[7px] before:rounded-full before:bg-hot before:content-['']"
       style={{ left: chip.x, top: chip.y }}
     >
       {chip.label}

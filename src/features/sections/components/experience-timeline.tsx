@@ -1,0 +1,375 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import Image from "next/image";
+import { useId, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+import type { LineStyle } from "../timeline";
+
+/** How a row joins the graph: main above and below it, the lines that pass it, and the space after it. */
+interface Graph {
+  above?: LineStyle;
+  below?: LineStyle;
+  through: readonly { job: string; lane: number; color: string }[];
+  crossings: readonly number[];
+  space: number;
+  cut: boolean;
+}
+
+/** One row of the timeline, already in the page's language. */
+export type TimelineItem = Graph & { key: string; date: string } & (
+    | {
+        kind: "job";
+        job: string;
+        lane: number;
+        color: string;
+        role: string;
+        org: string;
+        /** How long, e.g. "3 mo". */
+        length: string;
+        /** From when to when, for screen readers: the dates on screen are spread over two rows. */
+        period: string;
+        team?: string;
+        tech: readonly string[];
+        points: readonly string[];
+        logo?: string;
+      }
+    | { kind: "start"; job: string; lane: number; color: string }
+    | { kind: "school"; name: string; detail: string; status: string; planned: boolean; logo?: string }
+    | { kind: "birth"; text: string }
+  );
+
+const MAIN = "var(--branch-main)";
+/** The middle of a lane, from the left edge of the graph: lane 0 is main. */
+const laneX = (lane: number) => `calc(var(--lw) * ${lane + 0.5})`;
+const FADE = "transition-opacity duration-200 motion-reduce:transition-none";
+const MOVE = "duration-560 ease-calm motion-reduce:transition-none";
+const TITLE = "text-base leading-6 font-medium tracking-[-0.01em] text-pretty @md:text-lg @md:leading-[26px]";
+const META = "text-[13px] leading-5 text-muted-foreground @md:text-sm";
+const BODY = "text-sm leading-[22px] text-pretty @md:text-[15px] @md:leading-6";
+
+function vars(values: Record<`--${string}`, string>): CSSProperties {
+  return values as CSSProperties;
+}
+
+/**
+ * Experience as a branch graph on a time scale. main, in blue, runs through the schools; each job is a
+ * branch that leaves main where the job began and joins it again where it ended. Opening a job shows
+ * its team, its tools and what was done there. The open job stays bright; pointing at another one
+ * lights it too, and the rest step back.
+ *
+ * Sizes are CSS variables on the list, so the narrow and wide layouts differ only in CSS:
+ * --lw is a lane's width, --gw the graph's, --gut the date column's, --tile a logo's, --ny how far
+ * down a row its point sits.
+ */
+export function ExperienceTimeline({
+  items,
+  lanes,
+  labels,
+}: {
+  items: readonly TimelineItem[];
+  /** How many lanes the jobs use beside main. */
+  lanes: number;
+  labels: { tools: string; done: string };
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const id = useId();
+
+  const focus = hover ?? open;
+  const lit = (job: string) => !focus || job === open || job === hover;
+  const lineOpacity = (job: string) => (lit(job) ? 1 : 0.35);
+  const textOpacity = (job: string) => (lit(job) ? 1 : 0.5);
+
+  // Only a mouse lights a job by pointing; a tap opens it instead.
+  const pointing = (job: string) => ({
+    onPointerEnter: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setHover(job);
+    },
+    onPointerLeave: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setHover((current) => (current === job ? null : current));
+    },
+  });
+
+  return (
+    <div className="@container max-w-160">
+      <ol
+        className="[--gap:12px] [--gut:46px] [--lw:16px] [--tile:32px] @md:[--gap:14px] @md:[--gut:64px] @md:[--lw:20px] @md:[--tile:40px]"
+        style={vars({ "--gw": `calc(var(--lw) * ${lanes + 1})` })}
+      >
+        {items.map((item) => {
+          const graph = (
+            <GraphCell item={item} lineOpacity={lineOpacity} />
+          );
+
+          if (item.kind === "start") {
+            return (
+              <li key={item.key} aria-hidden className={cn(ROW, "[--ny:16px]")} {...pointing(item.job)}>
+                <span className={cn(GUTTER, FADE)} style={{ color: item.color, opacity: textOpacity(item.job) }}>
+                  {item.date}
+                </span>
+                {graph}
+                <div style={{ paddingBottom: item.space }}>
+                  <div className="h-8" />
+                </div>
+              </li>
+            );
+          }
+
+          if (item.kind === "job") {
+            const isOpen = open === item.job;
+            const buttonId = `${id}-${item.job}`;
+            const panelId = `${buttonId}-panel`;
+            return (
+              <li key={item.key} className={cn(ROW, item.logo ? NY_TILE : NY_TEXT)} {...pointing(item.job)}>
+                <span aria-hidden className={cn(GUTTER, FADE)} style={{ color: item.color, opacity: textOpacity(item.job) }}>
+                  {item.date}
+                </span>
+                {graph}
+                <div className="min-w-0" style={{ paddingBottom: item.space }}>
+                  <button
+                    type="button"
+                    id={buttonId}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpen((current) => (current === item.job ? null : item.job))}
+                    onFocus={(event: FocusEvent<HTMLButtonElement>) => {
+                      if (event.currentTarget.matches(":focus-visible")) setHover(item.job);
+                    }}
+                    onBlur={() => setHover((current) => (current === item.job ? null : current))}
+                    className={cn(
+                      "flex w-full cursor-pointer items-start gap-3 rounded-md py-2 text-left",
+                      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-hot",
+                      FADE,
+                    )}
+                    style={{ opacity: textOpacity(item.job) }}
+                  >
+                    {item.logo && <Logo src={item.logo} />}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className={cn(TITLE, "text-foreground")}>{item.role}</span>
+                      <span className={META}>
+                        <span className="font-medium" style={{ color: item.color }}>
+                          {item.org}
+                        </span>{" "}
+                        · {item.length}
+                        <span className="sr-only">, {item.period}</span>
+                      </span>
+                    </span>
+                    <ChevronDown
+                      aria-hidden
+                      className={cn("mt-[calc(var(--ny)-16px)] size-4 flex-none text-[#6e7681] transition-transform", MOVE, isOpen && "rotate-180")}
+                    />
+                  </button>
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    className={cn(
+                      "grid motion-reduce:transition-none",
+                      isOpen
+                        ? "visible grid-rows-[1fr] [transition:grid-template-rows_560ms_var(--ease-calm)]"
+                        : "invisible grid-rows-[0fr] [transition:grid-template-rows_560ms_var(--ease-calm),visibility_0s_linear_560ms]",
+                    )}
+                  >
+                    {/* Clipped on three sides only: each point's dot sits out on the job's line, left of the words. */}
+                    <div className="min-h-0 [clip-path:inset(0_0_0_-100vw)]">
+                      <div
+                        className={cn(
+                          "flex flex-col gap-2 pb-3.5 pl-(--indent) motion-reduce:transition-none",
+                          isOpen
+                            ? "translate-y-0 opacity-100 [transition:opacity_360ms_ease_140ms,translate_560ms_var(--ease-calm)_100ms]"
+                            : "translate-y-1.5 opacity-0 [transition:opacity_120ms_ease,translate_160ms_ease]",
+                        )}
+                        style={vars({ "--indent": item.logo ? "calc(var(--tile) + 12px)" : "0px" })}
+                      >
+                        {item.team && <p className={cn(BODY, "text-[#c9d1d9]")}>{item.team}</p>}
+                        <ul aria-label={labels.tools} className="flex flex-wrap gap-1.5">
+                          {item.tech.map((name) => (
+                            <li key={name} className="rounded-md bg-white/6 px-2 py-1.5 font-mono text-xs leading-none text-[#d4d4d8]">
+                              {name}
+                            </li>
+                          ))}
+                        </ul>
+                        <ul aria-label={labels.done}>
+                          {item.points.map((text) => (
+                            <li key={text} className={cn(BODY, "relative py-2 text-[#e6edf3]")}>
+                              <span
+                                aria-hidden
+                                className="absolute top-[19px] size-3 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_#000] @md:top-5"
+                                style={{
+                                  left: `calc(${laneX(item.lane)} - var(--gw) - var(--gap) - var(--indent) - 6px)`,
+                                  background: item.color,
+                                }}
+                              />
+                              {text}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          }
+
+          if (item.kind === "school") {
+            return (
+              <li key={item.key} className={cn(ROW, item.logo ? NY_TILE : NY_TEXT)}>
+                <span className={cn(GUTTER, "text-muted-foreground")}>{item.date}</span>
+                {graph}
+                <div className="min-w-0" style={{ paddingBottom: item.space }}>
+                  <div className="flex items-start gap-3 py-2">
+                    {item.logo && <Logo src={item.logo} />}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className={cn(TITLE, "text-foreground")}>{item.name}</span>
+                      <span className={META}>
+                        {item.detail} · {item.status}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </li>
+            );
+          }
+
+          return (
+            <li key={item.key} className={cn(ROW, NY_TEXT)}>
+              <span className={cn(GUTTER, "text-[#6e7681]")}>{item.date}</span>
+              {graph}
+              <div className="min-w-0" style={{ paddingBottom: item.space }}>
+                <p className={cn(TITLE, "py-2 text-zinc-400")}>{item.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+const ROW = "grid grid-cols-[var(--gut)_var(--gw)_minmax(0,1fr)] gap-x-(--gap)";
+/** Where a row's point sits: beside the middle of its logo, or beside its first line. */
+const NY_TILE = "[--ny:24px] @md:[--ny:28px]";
+const NY_TEXT = "[--ny:20px] @md:[--ny:21px]";
+const GUTTER = "pt-[calc(var(--ny)-10px)] text-right font-mono text-[11px] leading-5 font-medium whitespace-nowrap @md:text-xs";
+const LINE = "absolute w-0 border-l-3";
+
+function Logo({ src }: { src: string }) {
+  return (
+    <span className="flex size-(--tile) flex-none overflow-hidden rounded-[calc(var(--tile)/4)] bg-white">
+      <Image src={src} alt="" width={160} height={160} unoptimized className="size-full object-cover" />
+    </span>
+  );
+}
+
+/** A round mark centred on a lane, level with the row's point. */
+function Dot({ lane, size, className, style }: { lane: number; size: number; className?: string; style?: CSSProperties }) {
+  return (
+    <span
+      className={cn("absolute rounded-full", FADE, className)}
+      style={{ left: `calc(${laneX(lane)} - ${size / 2}px)`, top: `calc(var(--ny) - ${size / 2}px)`, width: size, height: size, ...style }}
+    />
+  );
+}
+
+/** The graph beside one row, drawn as boxes: lines are borders, curves are rounded corners. */
+function GraphCell({ item, lineOpacity }: { item: TimelineItem; lineOpacity: (job: string) => number }) {
+  const marks: ReactNode[] = [];
+  const main = (style: LineStyle, placement: CSSProperties, key: string) =>
+    marks.push(
+      <span
+        key={key}
+        className={LINE}
+        style={{ left: `calc(${laneX(0)} - 1.5px)`, borderLeftStyle: style, borderColor: MAIN, opacity: style === "dotted" ? 0.75 : 1, ...placement }}
+      />,
+    );
+  if (item.above) main(item.above, { top: 0, height: "var(--ny)" }, "above");
+  if (item.below) main(item.below, { top: "var(--ny)", bottom: 0 }, "below");
+
+  for (const line of item.through) {
+    marks.push(
+      <span
+        key={`through-${line.job}`}
+        className={cn(LINE, FADE)}
+        style={{ left: `calc(${laneX(line.lane)} - 1.5px)`, top: 0, bottom: 0, borderColor: line.color, opacity: lineOpacity(line.job) }}
+      />,
+    );
+  }
+  // Where a curve passes over a nearer lane's line, that line stops short on either side of it.
+  for (const lane of item.crossings) {
+    marks.push(
+      <span
+        key={`gap-${lane}`}
+        className="absolute h-[9px] w-[7px] bg-black"
+        style={{ left: `calc(${laneX(lane)} - 3.5px)`, top: "calc(var(--ny) - 4.5px)" }}
+      />,
+    );
+  }
+
+  if (item.kind === "job" || item.kind === "start") {
+    const ends = item.kind === "job";
+    marks.push(
+      <span
+        key="curve"
+        className={cn("absolute", FADE, ends ? "rounded-tr-[8px] border-t-3 border-r-3" : "rounded-br-[8px] border-r-3 border-b-3")}
+        style={{
+          left: laneX(0),
+          width: `calc(var(--lw) * ${item.lane} + 1.5px)`,
+          ...(ends ? { top: "calc(var(--ny) - 1.5px)", bottom: 0 } : { top: 0, height: "calc(var(--ny) + 1.5px)" }),
+          borderColor: item.color,
+          opacity: lineOpacity(item.job),
+        }}
+      />,
+    );
+    marks.push(
+      ends ? (
+        <Dot
+          key="node"
+          lane={0}
+          size={18}
+          className="border-3 shadow-[0_0_0_2px_#000]"
+          style={{
+            borderColor: item.color,
+            background: `radial-gradient(circle, ${item.color} 0 3px, #000 3.5px 6px)`,
+            opacity: lineOpacity(item.job),
+          }}
+        />
+      ) : (
+        <Dot key="node" lane={0} size={10} className="border-2 bg-black" style={{ borderColor: item.color, opacity: lineOpacity(item.job) }} />
+      ),
+    );
+  }
+  if (item.kind === "school") {
+    marks.push(
+      item.planned ? (
+        <Dot key="node" lane={0} size={14} className="border-3 bg-black opacity-80" style={{ borderColor: MAIN }} />
+      ) : (
+        <Dot key="node" lane={0} size={12} className="shadow-[0_0_0_2px_#000]" style={{ background: MAIN }} />
+      ),
+    );
+  }
+  if (item.kind === "birth") {
+    marks.push(<Dot key="node" lane={0} size={12} className="border-3 bg-black opacity-70" style={{ borderColor: MAIN }} />);
+  }
+  // A gap cut short: the months are not to scale here.
+  if (item.cut) {
+    marks.push(
+      <span
+        key="cut"
+        className="absolute w-4 bg-black text-center font-mono text-[13px] leading-[18px] font-medium text-[#6b6b72]"
+        style={{ left: `calc(${laneX(0)} - 8px)`, bottom: item.space / 2 - 9 }}
+      >
+        ≈
+      </span>,
+    );
+  }
+
+  return (
+    <span aria-hidden className="relative block">
+      {marks}
+    </span>
+  );
+}

@@ -1,3 +1,11 @@
+/** The words around the biography, which a page may translate. The biography itself stays in English. */
+export interface BioFrameCopy {
+  section: string;
+  eyebrow: string;
+  reset: string;
+  hints: readonly { lead: string; rest: string }[];
+}
+
 export const COPY = {
   section: "Interactive biography",
   eyebrow: "An interactive biography",
@@ -14,7 +22,7 @@ export const COPY = {
     { lead: "Drag ⊕", rest: ", or press and hold below the text, to keep writing." },
     { lead: "Click words", rest: " to steer what comes next. Hold ⊕ to set the tone; double-click it to clear." },
   ],
-} as const;
+} as const satisfies BioFrameCopy & Record<string, unknown>;
 
 /** How fast the stand-in model writes. Restored words come back faster than new ones are written. */
 export const MODEL = { firstWordMs: 180, wordMs: 38, cachedMs: 25 } as const;

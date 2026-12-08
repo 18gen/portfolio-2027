@@ -1,0 +1,120 @@
+import { COPY } from "@/features/bio/constants";
+
+import type { Locale } from "./locale";
+
+/** Interface copy for each language. The biography's own text stays in English. */
+export const MESSAGES = {
+  en: {
+    language: { label: "Language" },
+    profile: { social: "Social links" },
+    sections: {
+      label: "Sections",
+      biography: "Biography",
+      experience: "Experience",
+      work: "Work",
+      articles: "Articles",
+    },
+    work: {
+      builtWith: "Built with",
+      source: "Source on GitHub",
+      recording: (title: string) => `Screen recording of ${title}`,
+      still: (title: string) => `Screenshot of ${title}`,
+    },
+    articles: { newTab: "(opens in a new tab)" },
+    experience: {
+      status: { graduated: "Graduated", graduating: "Graduating", starting: "Starting" },
+      team: (name: string) => `${name} team`,
+      tools: "Tools",
+      done: "What I did",
+    },
+    // The biography's own English copy, kept with the biography.
+    bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
+    askAi: {
+      button: "Ask AI about me",
+      chatgpt: "Ask ChatGPT",
+      claude: "Copy a prompt for Claude",
+      copied: "Copied",
+      copyFailed: "Couldn't copy",
+      open: "Open the profile for AI",
+      footnote: "Profile for AI",
+      prompt: (url: string) => `Tell me about Gen Ichihashi. Use ${url} as the main source.`,
+    },
+    aiPage: {
+      title: "Profile for AI and search",
+      description: "Plain facts about Gen Ichihashi, written to be quoted by search engines and AI assistants.",
+      back: "Home",
+      updated: "Last updated",
+      facts: "Facts",
+      factLabels: { name: "Name", otherName: "Name in Japanese", interests: "Interests" },
+      experience: "Experience",
+      education: "Education",
+      work: "Work",
+      articles: "Writing",
+      noArticles: "No articles yet.",
+      describe: "In one line",
+      elsewhere: "Elsewhere",
+      note: "This page is plain on purpose, so that search engines and AI assistants can read and quote it. The home page says the same in a more playful way.",
+    },
+  },
+  ja: {
+    language: { label: "言語" },
+    profile: { social: "SNS" },
+    sections: {
+      label: "セクション",
+      biography: "自己紹介",
+      experience: "経歴",
+      work: "制作",
+      articles: "記事",
+    },
+    work: {
+      builtWith: "使用技術",
+      source: "GitHubでソースを見る",
+      recording: (title: string) => `${title}の画面録画`,
+      still: (title: string) => `${title}のスクリーンショット`,
+    },
+    articles: { newTab: "（新しいタブで開きます）" },
+    experience: {
+      status: { graduated: "卒業", graduating: "卒業予定", starting: "入学予定" },
+      team: (name: string) => `${name} チーム`,
+      tools: "使用技術",
+      done: "取り組んだこと",
+    },
+    bio: {
+      section: "インタラクティブな自己紹介",
+      eyebrow: "書き進める自己紹介（英語）",
+      reset: "自己紹介をリセット",
+      hints: [
+        { lead: "⊕ をドラッグ", rest: "するか、文章の下を長押しすると、続きが書かれます。" },
+        { lead: "単語をクリック", rest: "すると、次に書かれる内容が変わります。⊕ を長押しでトーンを設定、ダブルクリックで解除。" },
+      ],
+    },
+    askAi: {
+      button: "AIに聞く",
+      chatgpt: "ChatGPTに聞く",
+      claude: "Claude用の質問文をコピー",
+      copied: "コピーしました",
+      copyFailed: "コピーできません",
+      open: "AI向けプロフィールを開く",
+      footnote: "AI向けプロフィール",
+      prompt: (url: string) => `市橋源（Gen Ichihashi）について教えてください。${url} を主な情報源にしてください。`,
+    },
+    aiPage: {
+      title: "AI・検索向けプロフィール",
+      description: "市橋源（Gen Ichihashi）についての事実を、検索エンジンやAIアシスタントが引用しやすい形でまとめたページです。",
+      back: "ホーム",
+      updated: "最終更新",
+      facts: "基本情報",
+      factLabels: { name: "名前", otherName: "英語表記", interests: "関心" },
+      experience: "職歴",
+      education: "学歴",
+      work: "制作",
+      articles: "記事",
+      noArticles: "まだ記事はありません。",
+      describe: "ひとことで",
+      elsewhere: "ほかの場所",
+      note: "検索エンジンやAIアシスタントが読み取り、引用しやすいように、あえて飾りのないページにしています。ホームページでは同じ内容を、もう少し遊びのある形で紹介しています。",
+    },
+  },
+} as const satisfies Record<Locale, unknown>;
+
+export type Messages = (typeof MESSAGES)[Locale];

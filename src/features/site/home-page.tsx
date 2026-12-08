@@ -1,3 +1,5 @@
+import { JsonLd } from "@/features/ai/components/json-ld";
+import { profileJsonLd } from "@/features/ai/json-ld";
 import { InteractiveBio } from "@/features/bio/components/interactive-bio";
 import { LanguageSwitch } from "@/features/i18n/language-switch";
 import type { Locale } from "@/features/i18n/locale";
@@ -22,6 +24,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         "lg:grid-cols-[clamp(220px,22vw,300px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-x-[clamp(48px,6vw,112px)] lg:pt-(--page-top)",
       )}
     >
+      <JsonLd data={profileJsonLd(locale)} />
       <aside className="lg:sticky lg:top-(--page-top) lg:self-start">
         <ProfileHeader
           profile={PROFILE}

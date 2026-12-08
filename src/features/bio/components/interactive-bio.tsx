@@ -22,7 +22,7 @@ export function InteractiveBio({ copy = COPY }: { copy?: BioFrameCopy }) {
   return (
     <section
       aria-label={copy.section}
-      className="relative grid min-w-0 grid-rows-[auto_1fr] overflow-x-clip text-[clamp(14px,1.35vw,17px)] [-webkit-tap-highlight-color:transparent]"
+      className="relative grid min-w-0 grid-rows-[auto_1fr] overflow-x-clip text-[clamp(16px,1.4vw,18px)] [-webkit-tap-highlight-color:transparent]"
     >
       <BioHeading hints={copy.hints} status={copy.status} resetLabel={copy.reset} onReset={() => session.reset()} />
       <BioCanvas session={session} />

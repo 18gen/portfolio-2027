@@ -15,7 +15,7 @@ export interface Section {
 }
 
 /** The tabs and the dark copy of their labels inside the pill share this box, so the two line up exactly. */
-const TAB_BOX = "flex h-8 flex-none items-center px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5";
+const TAB_BOX = "flex h-9 flex-none items-center px-[11px] text-[15px] font-medium whitespace-nowrap sm:px-[15px] lg:h-[34px]";
 
 /** Under the stuck tab row, a black band this tall opens above the fade, so the panels keep their distance. */
 const BAND_MAX = 12;
@@ -127,7 +127,7 @@ export function SectionTabs({
             aria-label={label}
             activateOnFocus
             onPointerLeave={() => setGhost((last) => last && { ...last, shown: false })}
-            className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-8"
+            className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-9 lg:group-data-horizontal/tabs:h-[34px]"
           >
             <span
               aria-hidden

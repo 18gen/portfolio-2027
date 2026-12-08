@@ -241,7 +241,7 @@ export function WorkAccordion({
                     </span>
                     <span
                       className={cn(
-                        "min-w-0 flex-1 text-[15px] leading-5 font-medium transition-colors duration-160",
+                        "min-w-0 flex-1 text-[17px] leading-6 font-medium transition-colors duration-160 lg:text-base lg:leading-[22px]",
                         isOpen ? "text-foreground" : "pr-28 text-[#e4e4e7] group-hover/trigger:text-foreground",
                       )}
                     >
@@ -337,8 +337,8 @@ export function WorkAccordion({
                     )}
                   </div>
                   <div className="flex min-w-0 flex-col gap-3.5">
-                    <p className={cn("font-mono text-xs leading-[18px] text-muted-foreground", enters(isOpen))}>{item.meta}</p>
-                    <p className={cn("text-sm leading-[23px] text-pretty text-[#d4d4d8]", enters(isOpen))}>{item.summary}</p>
+                    <p className={cn("font-mono text-[13px] leading-5 text-muted-foreground", enters(isOpen))}>{item.meta}</p>
+                    <p className={cn("text-base leading-[26px] text-pretty text-[#d4d4d8] lg:text-[15px] lg:leading-6", enters(isOpen))}>{item.summary}</p>
                     <ul aria-label={labels.builtWith} className={cn("flex flex-wrap gap-1.5", enters(isOpen))}>
                       {item.tech.map((name) => (
                         <li key={name} className="rounded-md bg-white/6 px-2 py-1.5 font-mono text-xs leading-none text-[#d4d4d8]">
@@ -354,7 +354,7 @@ export function WorkAccordion({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                              "inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/6 px-3 text-[13px] font-medium transition-colors hover:bg-white/10",
+                              "inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/6 px-3 text-sm font-medium transition-colors hover:bg-white/10",
                               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot",
                             )}
                           >
@@ -362,7 +362,7 @@ export function WorkAccordion({
                             <ArrowUpRight aria-hidden className="size-3.5" />
                           </a>
                         ) : (
-                          <p className="text-xs leading-[18px] text-muted-foreground">{item.note}</p>
+                          <p className="text-[13px] leading-5 text-muted-foreground">{item.note}</p>
                         )}
                       </div>
                     )}

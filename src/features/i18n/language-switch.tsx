@@ -13,7 +13,7 @@ const NAMES: Record<Locale, string> = { en: "EN", ja: "日本語" };
  */
 export function LanguageSwitch({ locale, path = "/" }: { locale: Locale; path?: `/${string}` }) {
   return (
-    <nav aria-label={MESSAGES[locale].language.label} className="flex items-center text-[13px] leading-none">
+    <nav aria-label={MESSAGES[locale].language.label} className="flex items-center text-sm leading-none">
       {LOCALES.map((target, index) => (
         <Fragment key={target}>
           {index > 0 && (

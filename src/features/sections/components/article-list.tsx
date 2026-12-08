@@ -20,22 +20,22 @@ export function ArticleList({ entries, locale }: { entries: readonly ArticleEntr
             className="group grid grid-cols-[minmax(0,1fr)_clamp(96px,22vw,152px)] items-center gap-x-[clamp(16px,3vw,24px)] border-t border-white/8 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot"
           >
             <span className="flex min-w-0 flex-col gap-1.5">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs leading-[18px] text-muted-foreground">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] leading-5 text-muted-foreground">
                 {entry.date && (
                   <>
                     <time dateTime={entry.date}>{entry.date.replaceAll("-", ".")}</time>
                     <span aria-hidden>·</span>
                   </>
                 )}
-                <span className="font-sans text-[13px]">{entry.outlet[locale]}</span>
+                <span className="font-sans text-sm">{entry.outlet[locale]}</span>
               </span>
-              <span lang={entry.lang} className="text-[15px] leading-[22px] font-medium text-pretty text-[#e4e4e7] transition-colors duration-160 group-hover:text-foreground">
+              <span lang={entry.lang} className="text-[17px] leading-6 font-medium text-pretty text-[#e4e4e7] transition-colors duration-160 group-hover:text-foreground lg:text-base lg:leading-[23px]">
                 {entry.title}
               </span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] leading-[18px] text-muted-foreground">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-5 text-muted-foreground">
                 <span>{entry.kind[locale]}</span>
                 {entry.lang !== locale && (
-                  <span aria-hidden className="rounded-sm px-1.5 py-[3px] font-mono text-[10px] leading-none tracking-[0.04em] text-[#a1a1aa] ring-1 ring-white/16 ring-inset">
+                  <span aria-hidden className="rounded-sm px-1.5 py-[3px] font-mono text-[11px] leading-none tracking-[0.04em] text-[#a1a1aa] ring-1 ring-white/16 ring-inset">
                     {entry.lang.toUpperCase()}
                   </span>
                 )}

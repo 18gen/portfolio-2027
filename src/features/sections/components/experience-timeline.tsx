@@ -46,9 +46,9 @@ const MAIN = "var(--branch-main)";
 const laneX = (lane: number) => `calc(var(--lw) * ${lane + 0.5})`;
 const FADE = "transition-opacity duration-200 motion-reduce:transition-none";
 const MOVE = "duration-560 ease-calm motion-reduce:transition-none";
-const TITLE = "text-base leading-6 font-medium tracking-[-0.01em] text-pretty @md:text-lg @md:leading-[26px]";
-const META = "text-[13px] leading-5 text-muted-foreground @md:text-sm";
-const BODY = "text-sm leading-[22px] text-pretty @md:text-[15px] @md:leading-6";
+const TITLE = "text-lg leading-[26px] font-medium tracking-[-0.01em] text-pretty @md:text-[19px] @md:leading-[27px]";
+const META = "text-[15px] leading-[22px] text-muted-foreground";
+const BODY = "text-base leading-6 text-pretty @md:leading-[26px]";
 
 function vars(values: Record<`--${string}`, string>): CSSProperties {
   return values as CSSProperties;
@@ -96,7 +96,7 @@ export function ExperienceTimeline({
   return (
     <div className="@container max-w-160">
       <ol
-        className="[--gap:12px] [--gut:46px] [--lw:16px] [--tile:32px] @md:[--gap:14px] @md:[--gut:64px] @md:[--lw:20px] @md:[--tile:40px]"
+        className="[--gap:12px] [--gut:52px] [--lw:16px] [--tile:32px] @md:[--gap:14px] @md:[--gut:64px] @md:[--lw:20px] @md:[--tile:40px]"
         style={vars({ "--gw": `calc(var(--lw) * ${lanes + 1})` })}
       >
         {items.map((item) => {
@@ -197,7 +197,7 @@ export function ExperienceTimeline({
                             <li key={text} className={cn(BODY, "relative py-2 text-[#e6edf3]")}>
                               <span
                                 aria-hidden
-                                className="absolute top-[19px] size-3 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_#000] @md:top-5"
+                                className="absolute top-5 size-3 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_#000] @md:top-[21px]"
                                 style={{
                                   left: `calc(${laneX(item.lane)} - var(--gw) - var(--gap) - var(--indent) - 6px)`,
                                   background: item.color,
@@ -253,8 +253,8 @@ export function ExperienceTimeline({
 const ROW = "grid grid-cols-[var(--gut)_var(--gw)_minmax(0,1fr)] gap-x-(--gap)";
 /** Where a row's point sits: beside the middle of its logo, or beside its first line. */
 const NY_TILE = "[--ny:24px] @md:[--ny:28px]";
-const NY_TEXT = "[--ny:20px] @md:[--ny:21px]";
-const GUTTER = "pt-[calc(var(--ny)-10px)] text-right font-mono text-[11px] leading-5 font-medium whitespace-nowrap @md:text-xs";
+const NY_TEXT = "[--ny:21px] @md:[--ny:21.5px]";
+const GUTTER = "pt-[calc(var(--ny)-10px)] text-right font-mono text-xs leading-5 font-medium whitespace-nowrap @md:text-[13px]";
 const LINE = "absolute w-0 border-l-3";
 
 function Logo({ src }: { src: string }) {

@@ -112,9 +112,9 @@ export function AskAi({ copy, prompt, profileHref }: { copy: AskAiCopy; prompt: 
         aria-expanded={open}
         aria-controls={panelId}
         onClick={toggle}
-        className="flex h-8 items-center gap-2 rounded-lg bg-white/6 px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot"
+        className="flex h-9 items-center gap-2 rounded-lg bg-white/6 px-2.5 text-sm font-medium lg:h-[34px] text-foreground transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot"
       >
-        <MessageCircle aria-hidden className="size-[15px]" />
+        <MessageCircle aria-hidden className="size-4" />
         {copy.button}
         <ChevronDown
           aria-hidden
@@ -130,7 +130,7 @@ export function AskAi({ copy, prompt, profileHref }: { copy: AskAiCopy; prompt: 
         inert={!open}
         className={cn(
           // z-40: on phones the menu reaches down over the tab row, which sticks at z-30.
-          "absolute top-10 left-0 z-40 w-68 origin-[16px_0] rounded-xl bg-[#111113] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_16px_40px_rgb(0_0_0/0.7)]",
+          "absolute top-11 left-0 z-40 w-68 lg:top-[42px] origin-[16px_0] rounded-xl bg-[#111113] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_16px_40px_rgb(0_0_0/0.7)]",
           // A strip over the gap above, so the pointer can cross from the button without closing it.
           "before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5",
           open

@@ -25,7 +25,7 @@ export type TimelineItem = Graph & { key: string; date: string } & (
         job: string;
         lane: number;
         color: string;
-        /** The month it began, e.g. "2024.05"; date is the month it ended. */
+        /** The month it began, e.g. "2024.05"; date is the month it ended, shown first as the list runs newest first. */
         from: string;
         role: string;
         org: string;
@@ -151,7 +151,7 @@ export function ExperienceTimeline({
                   >
                     <span aria-hidden className={DATES}>
                       <span style={{ color: item.color }}>
-                        {item.from} – {item.date}
+                        {item.date} – {item.from}
                         <span className="text-muted-foreground"> · {item.length}</span>
                       </span>
                       <Chevron open={isOpen} />

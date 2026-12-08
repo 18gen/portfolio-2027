@@ -8,7 +8,7 @@ import { MESSAGES } from "@/features/i18n/messages";
 import { BRAND_ICONS } from "./brand-icons";
 import type { Profile } from "./profile";
 
-/** A compact row on narrow screens; a column (with a larger photo) from lg up. */
+/** A column at every width: photo, name, then one line per school. The photo is larger from lg up. */
 export function ProfileHeader({
   profile,
   locale,
@@ -23,15 +23,15 @@ export function ProfileHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-3 lg:gap-5">
-      <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-start lg:gap-5">
-        <Avatar className="size-10 after:border-white/15 lg:size-24">
+    <header className="flex flex-col gap-4 lg:gap-5">
+      <div className="flex min-w-0 flex-col items-start gap-4 lg:gap-5">
+        <Avatar className="size-20 after:border-white/15 lg:size-28">
           {profile.photo ? (
             <Image
               src={profile.photo}
               alt=""
               fill
-              sizes="(min-width: 1024px) 96px, 40px"
+              sizes="(min-width: 1024px) 112px, 80px"
               loading="eager"
               className="rounded-full object-cover"
             />
@@ -42,9 +42,13 @@ export function ProfileHeader({
           )}
         </Avatar>
         <div className="min-w-0">
-          <h1 className="text-[15px] leading-tight font-medium lg:text-lg">{profile.name[locale]}</h1>
-          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground lg:mt-1.5 lg:text-sm lg:leading-relaxed">
-            {profile.headline[locale]}
+          <h1 className="text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl">{profile.name[locale]}</h1>
+          <p className="mt-1.5 text-[15px] leading-[23px] text-muted-foreground lg:mt-2">
+            {profile.headline[locale].map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
           </p>
         </div>
       </div>
@@ -63,7 +67,7 @@ export function ProfileHeader({
                 title={label}
                 className={buttonVariants({ variant: "quiet", size: "icon-lg" })}
               >
-                <Icon className="size-[18px]" />
+                <Icon className="size-5 lg:size-[19px]" />
               </a>
             );
           })}

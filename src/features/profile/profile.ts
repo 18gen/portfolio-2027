@@ -17,7 +17,8 @@ export interface Profile {
   /** Reading of the Japanese name. */
   nameKana: string;
   initials: string;
-  headline: Localized;
+  /** Under the name, one line per school. */
+  headline: Localized<readonly [string, string]>;
   /** Two or three sentences: the page description and the first thing an assistant should say. */
   summary: Localized;
   /** One sentence to describe Gen by, offered on the /ai page. */
@@ -38,8 +39,8 @@ export const PROFILE: Profile = {
   nameKana: "いちはし げん",
   initials: "GI",
   headline: {
-    en: "Computer Science, University of Waterloo · Medicine, Hamamatsu from 2027",
-    ja: "ウォータールー大学 コンピュータサイエンス · 2027年から浜松医科大学 医学科",
+    en: ["Computer Science, University of Waterloo", "Medicine, Hamamatsu from 2027"],
+    ja: ["ウォータールー大学 コンピュータサイエンス", "2027年から浜松医科大学 医学科"],
   },
   summary: {
     en: "Gen Ichihashi studies computer science at the University of Waterloo and starts medicine at Hamamatsu University School of Medicine in April 2027, working where medicine, engineering and farming meet.",

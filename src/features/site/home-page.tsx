@@ -27,7 +27,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       className={cn(
         "grid min-h-dvh grid-rows-[auto_1fr]",
         "px-[max(clamp(24px,6vw,96px),calc((100%_-_1200px)/2))] pt-[clamp(24px,3vw,40px)] pb-[clamp(24px,2.6vw,36px)]",
-        "lg:grid-cols-[clamp(220px,22vw,300px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-x-[clamp(48px,6vw,112px)] lg:pt-(--page-top)",
+        "lg:grid-cols-[clamp(280px,25vw,320px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-x-[clamp(48px,6vw,112px)] lg:pt-(--page-top)",
       )}
     >
       <JsonLd data={profileJsonLd(locale)} />
@@ -55,7 +55,7 @@ export function HomePage({ locale }: { locale: Locale }) {
               prompt={t.askAi.prompt(siteUrl(aiPath))}
               profileHref={aiPath}
             />
-            <p className="font-mono text-xs leading-[18px] text-muted-foreground">
+            <p className="font-mono text-[13px] leading-[18px] text-muted-foreground lg:text-xs">
               {t.askAi.footnote}:{" "}
               <a href={aiPath} className={FOOT_LINK}>
                 /ai

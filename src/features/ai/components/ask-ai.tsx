@@ -129,7 +129,8 @@ export function AskAi({ copy, prompt, profileHref }: { copy: AskAiCopy; prompt: 
         id={panelId}
         inert={!open}
         className={cn(
-          "absolute top-10 left-0 z-20 w-68 origin-[16px_0] rounded-xl bg-[#111113] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_16px_40px_rgb(0_0_0/0.7)]",
+          // z-40: on phones the menu reaches down over the tab row, which sticks at z-30.
+          "absolute top-10 left-0 z-40 w-68 origin-[16px_0] rounded-xl bg-[#111113] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_16px_40px_rgb(0_0_0/0.7)]",
           // A strip over the gap above, so the pointer can cross from the button without closing it.
           "before:absolute before:inset-x-0 before:-top-2.5 before:h-2.5",
           open

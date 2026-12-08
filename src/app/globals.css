@@ -47,6 +47,17 @@
   --branch-orange: #f0883e;
   --branch-yellow: #e3b341;
   --branch-red: #f85149;
+
+  /* Where things stop as the page scrolls: the profile on wide screens, and the tab row. */
+  --page-top: clamp(48px, 12vh, 140px);
+  --tabs-top: 12px;
+}
+
+/* On wide screens the tab row stops level with the profile beside it, so it never moves. */
+@media (width >= 64rem) {
+  :root {
+    --tabs-top: var(--page-top);
+  }
 }
 
 @layer base {
@@ -55,6 +66,8 @@
   }
   html {
     @apply font-sans;
+    /* Keeps what gets focus clear of the tab row and its fade (32px + 20px) once they stick. */
+    scroll-padding-top: calc(var(--tabs-top) + 3.25rem);
   }
   body {
     @apply bg-background text-foreground;

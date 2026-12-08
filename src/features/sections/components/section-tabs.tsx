@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ interface Ghost {
  * Sections as tabs. The selected tab is a white pill that springs to its place; the labels it covers
  * turn black because a dark copy of the label row moves inside it. A faint ghost follows the pointer.
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
+ * The tab row sticks at --tabs-top as the page scrolls; the panels pass under it and fade out.
  */
 export function SectionTabs({
   sections,
@@ -44,6 +45,19 @@ export function SectionTabs({
 }) {
   const [value, setValue] = useState(sections[0]?.id);
   const [ghost, setGhost] = useState<Ghost | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const panels = useRef<HTMLDivElement>(null);
+
+  // Past the top of the panels, a new tab would open part-way down (or on blank space if it is
+  // shorter): bring its start back up under the stuck tab row. At rest the panels begin one gap
+  // below the row; higher than that, the row has stuck over them.
+  const showPanelStart = () => {
+    if (!root.current || !bar.current || !panels.current) return;
+    const gap = Number.parseFloat(getComputedStyle(root.current).rowGap);
+    const shift = panels.current.getBoundingClientRect().top - (bar.current.getBoundingClientRect().bottom + gap);
+    if (shift < -0.5) window.scrollBy({ top: shift, behavior: "instant" });
+  };
 
   const follow = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
@@ -53,67 +67,82 @@ export function SectionTabs({
 
   return (
     <Tabs
+      ref={root}
       value={value}
       onValueChange={(next) => {
-        if (typeof next === "string") setValue(next);
+        if (typeof next !== "string") return;
+        setValue(next);
+        showPanelStart();
       }}
-      className={cn("grid grid-rows-[auto_1fr] gap-[clamp(28px,3.2vw,36px)]", className)}
+      // A flex column, not a grid: a sticky grid item could not leave its own row.
+      className={cn("flex flex-col gap-[clamp(28px,3.2vw,36px)]", className)}
     >
-      <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <TabsList
-          aria-label={label}
-          activateOnFocus
-          onPointerLeave={() => setGhost((last) => last && { ...last, shown: false })}
-          className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-8"
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-y-0 left-0 rounded-lg bg-white/6",
-              ghost?.shown ? "opacity-100" : "opacity-0",
-              ghost?.slides
-                ? "[transition:opacity_160ms_ease,translate_620ms_var(--ease-spring),width_620ms_var(--ease-spring)]"
-                : "transition-opacity duration-160",
-              "motion-reduce:transition-none",
-            )}
-            style={{ width: ghost?.width ?? 0, translate: `${ghost?.x ?? 0}px 0` }}
-          />
-          {sections.map((section) => (
-            <TabsTrigger
-              key={section.id}
-              value={section.id}
-              onPointerEnter={follow}
+      <div
+        ref={bar}
+        className={cn(
+          "sticky top-(--tabs-top) z-30 bg-background",
+          // Black up to the window's top edge, so nothing scrolls into view above the tabs...
+          "before:absolute before:inset-x-0 before:bottom-full before:h-(--tabs-top) before:bg-background",
+          // ...and a fade below them. At rest it lies over the empty gap above the panels.
+          "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-background after:to-transparent",
+        )}
+      >
+        <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <TabsList
+            aria-label={label}
+            activateOnFocus
+            onPointerLeave={() => setGhost((last) => last && { ...last, shown: false })}
+            className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-8"
+          >
+            <span
+              aria-hidden
               className={cn(
-                TAB_BOX,
-                "rounded-lg border-0 py-0 text-muted-foreground after:hidden transition-colors duration-200 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
-                "data-active:bg-transparent data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-transparent group-data-[variant=default]/tabs-list:data-active:shadow-none",
-                "focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot",
+                "pointer-events-none absolute inset-y-0 left-0 rounded-lg bg-white/6",
+                ghost?.shown ? "opacity-100" : "opacity-0",
+                ghost?.slides
+                  ? "[transition:opacity_160ms_ease,translate_620ms_var(--ease-spring),width_620ms_var(--ease-spring)]"
+                  : "transition-opacity duration-160",
+                "motion-reduce:transition-none",
+              )}
+              style={{ width: ghost?.width ?? 0, translate: `${ghost?.x ?? 0}px 0` }}
+            />
+            {sections.map((section) => (
+              <TabsTrigger
+                key={section.id}
+                value={section.id}
+                onPointerEnter={follow}
+                className={cn(
+                  TAB_BOX,
+                  "rounded-lg border-0 py-0 text-muted-foreground after:hidden transition-colors duration-200 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
+                  "data-active:bg-transparent data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-transparent group-data-[variant=default]/tabs-list:data-active:shadow-none",
+                  "focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot",
+                )}
+              >
+                {section.label}
+              </TabsTrigger>
+            ))}
+            <TabsPrimitive.Indicator
+              renderBeforeHydration
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute inset-0 z-10 flex gap-0.5 rounded-lg bg-foreground text-background",
+                // Right and bottom come from the tab's size: --active-tab-right/bottom count the list's overflow too.
+                "[clip-path:inset(var(--active-tab-top)_calc(100%-var(--active-tab-left)-var(--active-tab-width))_calc(100%-var(--active-tab-top)-var(--active-tab-height))_var(--active-tab-left)_round_var(--radius-lg))]",
+                "transition-[clip-path] duration-620 ease-spring motion-reduce:transition-none",
               )}
             >
-              {section.label}
-            </TabsTrigger>
-          ))}
-          <TabsPrimitive.Indicator
-            renderBeforeHydration
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-0 z-10 flex gap-0.5 rounded-lg bg-foreground text-background",
-              // Right and bottom come from the tab's size: --active-tab-right/bottom count the list's overflow too.
-              "[clip-path:inset(var(--active-tab-top)_calc(100%-var(--active-tab-left)-var(--active-tab-width))_calc(100%-var(--active-tab-top)-var(--active-tab-height))_var(--active-tab-left)_round_var(--radius-lg))]",
-              "transition-[clip-path] duration-620 ease-spring motion-reduce:transition-none",
-            )}
-          >
-            {sections.map((section) => (
-              <span key={section.id} className={TAB_BOX}>
-                {section.label}
-              </span>
-            ))}
-          </TabsPrimitive.Indicator>
-        </TabsList>
-        {aside}
+              {sections.map((section) => (
+                <span key={section.id} className={TAB_BOX}>
+                  {section.label}
+                </span>
+              ))}
+            </TabsPrimitive.Indicator>
+          </TabsList>
+          {aside}
+        </div>
       </div>
 
-      <div className="grid min-w-0">
+      <div ref={panels} className="grid min-w-0 flex-1">
         {sections.map((section) => (
           <TabsContent
             key={section.id}

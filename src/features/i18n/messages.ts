@@ -96,11 +96,11 @@ export const MESSAGES = {
       copyFailed: "コピーできません",
       open: "AI向けプロフィールを開く",
       footnote: "AI向けプロフィール",
-      prompt: (url: string) => `市橋源（Gen Ichihashi）について教えてください。${url} を主な情報源にしてください。`,
+      prompt: (url: string) => `市橋 源（Gen Ichihashi）について教えてください。${url} を主な情報源にしてください。`,
     },
     aiPage: {
       title: "AI・検索向けプロフィール",
-      description: "市橋源（Gen Ichihashi）についての事実を、検索エンジンやAIアシスタントが引用しやすい形でまとめたページです。",
+      description: "市橋 源（Gen Ichihashi）についての事実を、検索エンジンやAIアシスタントが引用しやすい形でまとめたページです。",
       back: "ホーム",
       updated: "最終更新",
       facts: "基本情報",

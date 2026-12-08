@@ -13,7 +13,7 @@ describe("buildLlmsTxt", () => {
   });
 
   it("gives the Japanese name and its reading", () => {
-    expect(text).toContain("市橋源 (いちはし げん)");
+    expect(text).toContain("市橋 源 (いちはし げん)");
   });
 
   it("leaves drafts and their placeholders out", () => {

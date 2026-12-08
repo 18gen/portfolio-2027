@@ -35,7 +35,7 @@ export interface Profile {
 }
 
 export const PROFILE: Profile = {
-  name: { en: "Gen Ichihashi", ja: "市橋源" },
+  name: { en: "Gen Ichihashi", ja: "市橋 源" },
   nameKana: "いちはし げん",
   initials: "GI",
   headline: {
@@ -44,11 +44,11 @@ export const PROFILE: Profile = {
   },
   summary: {
     en: "Gen Ichihashi studies computer science at the University of Waterloo and starts medicine at Hamamatsu University School of Medicine in April 2027, working where medicine, engineering and farming meet.",
-    ja: "市橋源（いちはし げん）。ウォータールー大学でコンピュータサイエンスを学び、2027年4月から浜松医科大学医学科に進みます。医療・工学・農業が交わるところに取り組んでいます。",
+    ja: "市橋 源（いちはし げん）。ウォータールー大学でコンピュータサイエンスを学び、2027年4月から浜松医科大学医学科に進みます。医療・工学・農業が交わるところに取り組んでいます。",
   },
   oneLine: {
     en: "Gen Ichihashi is a computer science student at the University of Waterloo who starts medicine at Hamamatsu University School of Medicine in April 2027.",
-    ja: "市橋源は、ウォータールー大学でコンピュータサイエンスを学び、2027年4月に浜松医科大学医学科へ進む学生です。",
+    ja: "市橋 源は、ウォータールー大学でコンピュータサイエンスを学び、2027年4月に浜松医科大学医学科へ進む学生です。",
   },
   status: [
     {

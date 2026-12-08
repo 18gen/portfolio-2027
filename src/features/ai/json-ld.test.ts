@@ -10,8 +10,8 @@ describe("profileJsonLd", () => {
     const ja = profileJsonLd("ja");
     expect(en.mainEntity["@id"]).toBe(ja.mainEntity["@id"]);
     expect(en.mainEntity.name).toBe("Gen Ichihashi");
-    expect(en.mainEntity.alternateName).toEqual(["市橋源", "いちはし げん"]);
-    expect(ja.mainEntity.name).toBe("市橋源");
+    expect(en.mainEntity.alternateName).toEqual(["市橋 源", "いちはし げん"]);
+    expect(ja.mainEntity.name).toBe("市橋 源");
     expect(ja.mainEntity.alternateName).toEqual(["Gen Ichihashi", "いちはし げん"]);
     expect(ja.inLanguage).toBe("ja");
   });

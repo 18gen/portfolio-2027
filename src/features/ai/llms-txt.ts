@@ -33,8 +33,8 @@ export function buildLlmsTxt(): string {
       "## Articles",
       "",
       ...articles.map((entry) => {
-        const title = entry.href ? `[${entry.title.en}](${siteUrl(entry.href)})` : entry.title.en;
-        return `- ${entry.date}: ${title}`;
+        const about = [entry.kind.en, entry.outlet.en, entry.date, entry.lang === "ja" ? "in Japanese" : undefined];
+        return `- [${entry.title}](${entry.href}): ${about.filter(Boolean).join(", ")}`;
       }),
     );
   }

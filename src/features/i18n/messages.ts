@@ -20,6 +20,7 @@ export const MESSAGES = {
       recording: (title: string) => `Screen recording of ${title}`,
       still: (title: string) => `Screenshot of ${title}`,
     },
+    articles: { newTab: "(opens in a new tab)" },
     // The biography's own English copy, kept with the biography.
     bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
     askAi: {
@@ -64,6 +65,7 @@ export const MESSAGES = {
       recording: (title: string) => `${title}の画面録画`,
       still: (title: string) => `${title}のスクリーンショット`,
     },
+    articles: { newTab: "（新しいタブで開きます）" },
     bio: {
       section: "インタラクティブな自己紹介",
       eyebrow: "書き進める自己紹介（英語）",

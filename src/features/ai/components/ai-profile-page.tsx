@@ -78,7 +78,19 @@ export function AiProfilePage({ locale }: { locale: Locale }) {
 
         <Section title={t.articles}>
           {articles.length > 0 ? (
-            <Rows rows={articles.map((entry) => [entry.date, entry.title[locale]])} />
+            <Rows
+              rows={articles.map((entry) => [
+                entry.date ?? "—",
+                <>
+                  <a href={entry.href} lang={entry.lang} className={`${LINK} text-foreground`}>
+                    {entry.title}
+                  </a>{" "}
+                  <span className="text-muted-foreground">
+                    {entry.outlet[locale]} · {entry.kind[locale]}
+                  </span>
+                </>,
+              ])}
+            />
           ) : (
             <p className="border-t border-white/8 py-3 text-[15px] leading-6 text-muted-foreground">{t.noArticles}</p>
           )}

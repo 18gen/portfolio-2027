@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,15 @@ export interface Section {
 
 /** The tabs and the dark copy of their labels inside the pill share this box, so the two line up exactly. */
 const TAB_BOX = "flex h-8 flex-none items-center px-2.5 text-sm font-medium whitespace-nowrap sm:px-3.5";
+
+/** Under the stuck tab row, a black band this tall opens above the fade, so the panels keep their distance. */
+const BAND_MAX = 12;
+
+/** How far the panels have slid under the tab row: 0 at rest, where they begin one gap below it. */
+function depthUnder(root: HTMLElement, bar: HTMLElement, panels: HTMLElement): number {
+  const gap = Number.parseFloat(getComputedStyle(root).rowGap);
+  return bar.getBoundingClientRect().bottom + gap - panels.getBoundingClientRect().top;
+}
 
 interface Ghost {
   x: number;
@@ -50,14 +59,34 @@ export function SectionTabs({
   const panels = useRef<HTMLDivElement>(null);
 
   // Past the top of the panels, a new tab would open part-way down (or on blank space if it is
-  // shorter): bring its start back up under the stuck tab row. At rest the panels begin one gap
-  // below the row; higher than that, the row has stuck over them.
+  // shorter): bring its start back up under the stuck tab row.
   const showPanelStart = () => {
     if (!root.current || !bar.current || !panels.current) return;
-    const gap = Number.parseFloat(getComputedStyle(root.current).rowGap);
-    const shift = panels.current.getBoundingClientRect().top - (bar.current.getBoundingClientRect().bottom + gap);
-    if (shift < -0.5) window.scrollBy({ top: shift, behavior: "instant" });
+    const depth = depthUnder(root.current, bar.current, panels.current);
+    if (depth > 0.5) window.scrollBy({ top: -depth, behavior: "instant" });
   };
+
+  // The band grows with the first pixels the panels slide under the row, so nothing changes at rest.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!root.current || !bar.current || !panels.current) return;
+      const depth = depthUnder(root.current, bar.current, panels.current);
+      bar.current.style.setProperty("--tabs-band", `${Math.min(Math.max(depth, 0), BAND_MAX)}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
 
   const follow = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
@@ -83,8 +112,10 @@ export function SectionTabs({
           "sticky top-(--tabs-top) z-30 bg-background",
           // Black up to the window's top edge, so nothing scrolls into view above the tabs...
           "before:absolute before:inset-x-0 before:bottom-full before:h-(--tabs-top) before:bg-background",
-          // ...and a fade below them. At rest it lies over the empty gap above the panels.
-          "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-5 after:bg-linear-to-b after:from-background after:to-transparent",
+          // ...and below them the band (--tabs-band, 0 at rest), then a 20px fade. At rest the fade lies
+          // over the empty gap above the panels.
+          "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--tabs-band,0px)+1.25rem)]",
+          "after:bg-[linear-gradient(to_bottom,var(--color-background)_var(--tabs-band,0px),transparent)]",
         )}
       >
         <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">

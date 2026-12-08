@@ -66,8 +66,8 @@
   }
   html {
     @apply font-sans;
-    /* Keeps what gets focus clear of the tab row and its fade (32px + 20px) once they stick. */
-    scroll-padding-top: calc(var(--tabs-top) + 3.25rem);
+    /* Keeps what gets focus clear of the stuck tab row, its band and its fade (32px + 12px + 20px). */
+    scroll-padding-top: calc(var(--tabs-top) + 4rem);
   }
   body {
     @apply bg-background text-foreground;

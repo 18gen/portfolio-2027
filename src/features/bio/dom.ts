@@ -4,8 +4,17 @@ import type { Layout } from "./session";
 /** Where ⊕ rests, past the end marker by a little more than a space. */
 const REST_EM = 0.62;
 
-/** Measures the text inside the canvas, relative to the canvas's top-left corner. */
+/** False while the element or an ancestor is display: none, e.g. inside a tab panel that is not selected. */
+export function isRendered(element: Element): boolean {
+  return element.getClientRects().length > 0;
+}
+
+/**
+ * Measures the text inside the canvas, relative to the canvas's top-left corner. Null while the canvas
+ * is not rendered: its boxes would all be zero, and the writer would take every word as already reached.
+ */
 export function measureLayout(canvas: HTMLElement): { layout: Layout; origin: Point } | null {
+  if (!isRendered(canvas)) return null;
   const text = canvas.querySelector<HTMLElement>("[data-bio-text]");
   const end = canvas.querySelector<HTMLElement>("[data-bio-end]");
   if (!text || !end) return null;

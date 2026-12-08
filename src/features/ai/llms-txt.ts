@@ -1,0 +1,57 @@
+import { localePath } from "@/features/i18n/locale";
+import { PROFILE } from "@/features/profile/profile";
+import { ARTICLES, EXPERIENCE, WORK, published } from "@/features/sections/content";
+import { siteUrl } from "@/features/site/site";
+
+import { profileFacts } from "./facts";
+
+/** /llms.txt (llmstxt.org): the profile as Markdown for language models, in English. Drafts are left out. */
+export function buildLlmsTxt(): string {
+  const work = published(WORK);
+  const articles = published(ARTICLES);
+  const lines = [
+    `# ${PROFILE.name.en}`,
+    "",
+    `> ${PROFILE.summary.en}`,
+    "",
+    ...profileFacts("en").map((fact) => `- ${fact.label}: ${fact.value}`),
+    "",
+    "## Experience",
+    "",
+    ...published(EXPERIENCE).map((entry) => `- ${entry.period.en}: ${entry.title.en}, ${entry.org.en}`),
+    "",
+    "## Work",
+    "",
+    ...work.map((entry) => {
+      const title = entry.href ? `[${entry.title.en}](${siteUrl(entry.href)})` : entry.title.en;
+      return `- ${title} (${entry.meta.en}): ${entry.summary.en}`;
+    }),
+  ];
+  if (articles.length > 0) {
+    lines.push(
+      "",
+      "## Articles",
+      "",
+      ...articles.map((entry) => {
+        const title = entry.href ? `[${entry.title.en}](${siteUrl(entry.href)})` : entry.title.en;
+        return `- ${entry.date}: ${title}`;
+      }),
+    );
+  }
+  lines.push(
+    "",
+    "## Pages",
+    "",
+    `- [Profile for AI and search](${siteUrl(localePath("en", "/ai"))}): these facts as a web page`,
+    `- [日本語のプロフィール](${siteUrl(localePath("ja", "/ai"))}): the same in Japanese`,
+    `- [Home](${siteUrl("/")}): an interactive biography`,
+    "",
+    "## Elsewhere",
+    "",
+    ...PROFILE.links.map((link) => `- [${link.label}](${link.href})`),
+    "",
+    `Last updated: ${PROFILE.updated}`,
+    "",
+  );
+  return lines.join("\n");
+}

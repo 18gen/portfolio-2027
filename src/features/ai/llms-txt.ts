@@ -23,8 +23,8 @@ export function buildLlmsTxt(): string {
     "## Work",
     "",
     ...work.map((entry) => {
-      const title = entry.href ? `[${entry.title.en}](${siteUrl(entry.href)})` : entry.title.en;
-      return `- ${title} (${entry.meta.en}): ${entry.summary.en}`;
+      const title = entry.href ? `[${entry.title.en}](${entry.href})` : entry.title.en;
+      return `- ${title} (${entry.meta.en}; ${entry.tech.join(", ")}): ${entry.summary.en}`;
     }),
   ];
   if (articles.length > 0) {

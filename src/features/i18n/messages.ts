@@ -14,6 +14,12 @@ export const MESSAGES = {
       work: "Work",
       articles: "Articles",
     },
+    work: {
+      builtWith: "Built with",
+      source: "Source on GitHub",
+      recording: (title: string) => `Screen recording of ${title}`,
+      still: (title: string) => `Screenshot of ${title}`,
+    },
     // The biography's own English copy, kept with the biography.
     bio: { section: COPY.section, eyebrow: COPY.eyebrow, reset: COPY.reset, hints: COPY.hints },
     askAi: {
@@ -51,6 +57,12 @@ export const MESSAGES = {
       experience: "経歴",
       work: "制作",
       articles: "記事",
+    },
+    work: {
+      builtWith: "使用技術",
+      source: "GitHubでソースを見る",
+      recording: (title: string) => `${title}の画面録画`,
+      still: (title: string) => `${title}のスクリーンショット`,
     },
     bio: {
       section: "インタラクティブな自己紹介",

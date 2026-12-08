@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE } from "@/features/profile/profile";
+import { WORK } from "@/features/sections/content";
 
 import { buildLlmsTxt } from "./llms-txt";
 
@@ -18,6 +19,10 @@ describe("buildLlmsTxt", () => {
   it("leaves drafts and their placeholders out", () => {
     expect(text).not.toMatch(/\[(Role|Organization|Project|Article title|Year|20XX)/);
     expect(text).not.toContain("## Articles");
+  });
+
+  it("lists every project with its link", () => {
+    for (const entry of WORK) expect(text).toContain(entry.href ? `[${entry.title.en}](${entry.href})` : `- ${entry.title.en} (`);
   });
 
   it("links pages with absolute URLs", () => {

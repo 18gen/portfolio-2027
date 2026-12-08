@@ -10,7 +10,7 @@ import { ProfileHeader } from "@/features/profile/profile-header";
 import { ArticleList } from "@/features/sections/components/article-list";
 import { ExperienceList } from "@/features/sections/components/experience-list";
 import { SectionTabs } from "@/features/sections/components/section-tabs";
-import { WorkGrid } from "@/features/sections/components/work-grid";
+import { WorkList } from "@/features/sections/components/work-list";
 import { ARTICLES, EXPERIENCE, WORK } from "@/features/sections/content";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +79,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         sections={[
           { id: "biography", label: t.sections.biography, content: <InteractiveBio copy={t.bio} /> },
           { id: "experience", label: t.sections.experience, content: <ExperienceList entries={EXPERIENCE} locale={locale} /> },
-          { id: "work", label: t.sections.work, content: <WorkGrid entries={WORK} locale={locale} /> },
+          { id: "work", label: t.sections.work, content: <WorkList entries={WORK} locale={locale} /> },
           { id: "articles", label: t.sections.articles, content: <ArticleList entries={ARTICLES} locale={locale} /> },
         ]}
       />

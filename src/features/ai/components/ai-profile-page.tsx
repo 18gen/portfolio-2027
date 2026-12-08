@@ -59,7 +59,18 @@ export function AiProfilePage({ locale }: { locale: Locale }) {
             rows={published(WORK).map((entry) => [
               entry.title[locale],
               <>
-                {entry.summary[locale]} <span className="text-muted-foreground">{entry.meta[locale]}</span>
+                {entry.summary[locale]}{" "}
+                <span className="text-muted-foreground">
+                  {entry.meta[locale]} · {entry.tech.join(", ")}
+                </span>
+                {entry.href && (
+                  <>
+                    {" "}
+                    <a href={entry.href} className={`${LINK} text-muted-foreground underline underline-offset-3`}>
+                      GitHub
+                    </a>
+                  </>
+                )}
               </>,
             ])}
           />

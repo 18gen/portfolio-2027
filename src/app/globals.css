@@ -48,9 +48,12 @@
   --branch-yellow: #e3b341;
   --branch-red: #f85149;
 
-  /* Where things stop as the page scrolls: the profile on wide screens, and the tab row. */
+  /* The page's left and right margin below lg; the name strip there reaches past it to the window's edges. */
+  --page-x: clamp(24px, 6vw, 96px);
+  /* Where things stop as the page scrolls: the profile on wide screens, and the tab row. Below lg the
+     tab row stops under the name strip at the window's top (py-2 around a 28px line). */
   --page-top: clamp(48px, 12vh, 140px);
-  --tabs-top: 12px;
+  --tabs-top: 44px;
 }
 
 /* On wide screens the tab row stops level with the profile beside it, so it never moves. */
@@ -66,7 +69,8 @@
   }
   html {
     @apply font-sans;
-    /* Keeps what gets focus clear of the stuck tab row, its band and its fade (36px + 12px + 20px). */
+    /* Keeps what gets focus clear of what sticks above it: the name strip (or the space above the tabs on
+       wide screens), then the tab row, its band and its fade (36px + 12px + 20px). */
     scroll-padding-top: calc(var(--tabs-top) + 4.25rem);
   }
   body {

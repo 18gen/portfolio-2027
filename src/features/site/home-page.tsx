@@ -26,15 +26,35 @@ export function HomePage({ locale }: { locale: Locale }) {
     <main
       className={cn(
         "grid min-h-dvh grid-rows-[auto_1fr]",
-        "px-[max(clamp(24px,6vw,96px),calc((100%_-_1200px)/2))] pt-[clamp(24px,3vw,40px)] pb-[clamp(24px,2.6vw,36px)]",
+        "px-[max(var(--page-x),calc((100%_-_1200px)/2))] pt-[clamp(24px,3vw,40px)] pb-[clamp(24px,2.6vw,36px)]",
         "lg:grid-cols-[clamp(280px,25vw,320px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-x-[clamp(48px,6vw,112px)] lg:pt-(--page-top)",
       )}
     >
       <JsonLd data={profileJsonLd(locale)} />
-      <aside className="lg:sticky lg:top-(--page-top) lg:self-start">
+      {/*
+        Below lg the name stays at the top of the window and the tab row stops under it. A sticky element
+        cannot leave its parent, so this copy spans the whole grid column, drawn exactly over the profile's
+        own name (photo 80px + gap 16px, less its own 8px top padding), which is then made invisible.
+        It reaches both edges of the window in solid black, so iPhone Safari paints its status bar black
+        too: Safari never draws sticky content above the window's top edge, and otherwise shows the page
+        scrolling behind the clock.
+      */}
+      <p
+        aria-hidden
+        className={cn(
+          "sticky top-0 z-30 col-start-1 row-span-full mt-22 self-start lg:hidden",
+          "mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
+          "text-[22px] leading-7 font-medium tracking-[-0.01em]",
+        )}
+      >
+        {PROFILE.name[locale]}
+      </p>
+      {/* Placed by hand: the name above shares their column, so automatic placement would push them aside. */}
+      <aside className="col-start-1 row-start-1 lg:sticky lg:top-(--page-top) lg:self-start">
         <ProfileHeader
           profile={PROFILE}
           locale={locale}
+          nameClassName="max-lg:opacity-0"
           // On phones the tab row has no room for it.
           trailing={
             <div className="-mr-2 sm:hidden">
@@ -75,7 +95,7 @@ export function HomePage({ locale }: { locale: Locale }) {
             <LanguageSwitch locale={locale} />
           </div>
         }
-        className="min-w-0 pt-[clamp(40px,8vw,96px)] lg:pt-0"
+        className="col-start-1 row-start-2 min-w-0 pt-[clamp(40px,8vw,96px)] lg:col-start-2 lg:row-start-1 lg:pt-0"
         sections={[
           { id: "biography", label: t.sections.biography, content: <InteractiveBio copy={t.bio} /> },
           { id: "experience", label: t.sections.experience, content: <ExperienceList experience={EXPERIENCE} locale={locale} /> },

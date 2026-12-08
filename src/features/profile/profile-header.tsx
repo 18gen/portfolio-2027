@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import type { Locale } from "@/features/i18n/locale";
 import { MESSAGES } from "@/features/i18n/messages";
+import { cn } from "@/lib/utils";
 
 import { BRAND_ICONS } from "./brand-icons";
 import type { Profile } from "./profile";
@@ -14,6 +15,7 @@ export function ProfileHeader({
   locale,
   trailing,
   children,
+  nameClassName,
 }: {
   profile: Profile;
   locale: Locale;
@@ -21,6 +23,8 @@ export function ProfileHeader({
   trailing?: React.ReactNode;
   /** Shown under the social links. */
   children?: React.ReactNode;
+  /** On the name's heading, e.g. to hide it where the page draws it elsewhere. */
+  nameClassName?: string;
 }) {
   return (
     <header className="flex flex-col gap-4 lg:gap-5">
@@ -42,7 +46,7 @@ export function ProfileHeader({
           )}
         </Avatar>
         <div className="min-w-0">
-          <h1 className="text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl">{profile.name[locale]}</h1>
+          <h1 className={cn("text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl", nameClassName)}>{profile.name[locale]}</h1>
           <p className="mt-1.5 text-[15px] leading-[23px] text-muted-foreground lg:mt-2">
             {profile.headline[locale].map((line) => (
               <span key={line} className="block">

@@ -38,7 +38,8 @@ interface Ghost {
  * Sections as tabs. The selected tab is a white pill that springs to its place; the labels it covers
  * turn black because a dark copy of the label row moves inside it. A faint ghost follows the pointer.
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
- * The tab row sticks at --tabs-top as the page scrolls; the panels pass under it and fade out.
+ * The tab row sticks at --tabs-top as the page scrolls (under the name strip below lg); the panels pass
+ * under it and fade out.
  */
 export function SectionTabs({
   sections,
@@ -74,7 +75,6 @@ export function SectionTabs({
       if (!root.current || !bar.current || !panels.current) return;
       const depth = depthUnder(root.current, bar.current, panels.current);
       bar.current.style.setProperty("--tabs-band", `${Math.min(Math.max(depth, 0), BAND_MAX)}px`);
-      bar.current.toggleAttribute("data-stuck", depth > 0.5);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -111,13 +111,11 @@ export function SectionTabs({
         ref={bar}
         className={cn(
           "sticky top-(--tabs-top) z-30 bg-background",
-          // Black up to the window's top edge, so nothing scrolls into view above the tabs. Once stuck,
-          // everything above is off-screen, so the black goes far up: iPhone Safari draws the page
-          // under its status bar, above the window's top edge...
-          "before:absolute before:inset-x-0 before:bottom-full before:h-(--tabs-top) before:bg-background",
-          "data-stuck:before:h-[calc(var(--tabs-top)+100lvh)]",
-          // ...and below them the band (--tabs-band, 0 at rest), then a 20px fade. At rest the fade lies
-          // over the empty gap above the panels.
+          // From lg, black up to the window's top edge, so nothing scrolls into view above the tabs
+          // (below lg the name strip covers that).
+          "lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-(--tabs-top) lg:before:bg-background",
+          // Below them the band (--tabs-band, 0 at rest), then a 20px fade. At rest the fade lies over the
+          // empty gap above the panels.
           "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[calc(var(--tabs-band,0px)+1.25rem)]",
           "after:bg-[linear-gradient(to_bottom,var(--color-background)_var(--tabs-band,0px),transparent)]",
         )}

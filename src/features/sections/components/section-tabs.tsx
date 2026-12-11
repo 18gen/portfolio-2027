@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -12,11 +12,22 @@ import { usePanelSwipe } from "../use-panel-swipe";
 export interface Section {
   id: string;
   label: string;
+  /** Shown only on a phone: alone while the tab is not selected, with the label opening beside it when it is. */
+  icon: ReactNode;
   content: ReactNode;
 }
 
-/** The tabs and the dark copy of their labels inside the pill share this box, so the two line up exactly. */
-const TAB_BOX = "flex h-9 flex-none items-center px-[11px] text-[15px] font-medium whitespace-nowrap sm:px-[15px] lg:h-[34px]";
+/**
+ * The box of a tab, of its dark copy inside the pill and of its measuring copy, so all three line up.
+ * No padding: the icon's margins make the square, and the label carries its own right padding.
+ */
+const TAB_BOX = "flex h-9 flex-none items-center text-[15px] font-medium whitespace-nowrap lg:h-[34px]";
+
+/**
+ * The tabs open and close, and the pill and ghost move, on this one curve and length, so the pill and the
+ * tab it lands on keep the same edges, and a label's right edge rides its tab's.
+ */
+const TAB_MOTION = "duration-300 ease-tab motion-reduce:transition-none";
 
 /** Under the stuck tab row, a black band this tall opens above the fade, so the panels keep their distance. */
 const BAND_MAX = 12;
@@ -28,16 +39,86 @@ function depthUnder(root: HTMLElement, bar: HTMLElement, panels: HTMLElement): n
 }
 
 interface Ghost {
-  x: number;
-  width: number;
+  /** The tab under the pointer. */
+  index: number;
   shown: boolean;
   /** False when the ghost appears, so it fades in where the pointer is instead of sliding from its last spot. */
   slides: boolean;
 }
 
 /**
- * Sections as tabs. The selected tab is a white pill that springs to its place; the labels it covers
- * turn black because a dark copy of the label row moves inside it. A faint ghost follows the pointer.
+ * What a tab shows. From sm, where there is room, its label alone, as the tabs always were. Narrower, as on
+ * a phone, an icon before it, and a tab that is not selected shows its icon alone, in a square. There, as
+ * in X's tabs, the label comes out from behind the icon as the tab widens and goes back under it as it
+ * narrows: it sits at the right of a box that opens to its width (--label-N, measured by placeMarks) and
+ * is cut at the box's left, so its end shows first. It brightens on the way out and dims on the way back.
+ */
+function TabFace({ icon, label, index, selected }: { icon: ReactNode; label: string; index: number; selected: boolean }) {
+  return (
+    <>
+      {/* Alone, 16px between margins as tall as the row: a square. Beside its label, a 6px gap to it instead. */}
+      <span
+        className={cn(
+          "ml-2.5 flex flex-none transition-[margin] sm:hidden [&_svg]:size-4",
+          TAB_MOTION,
+          selected ? "mr-1.5" : "mr-2.5",
+        )}
+      >
+        {icon}
+      </span>
+      {/* A width in pixels, not a 0fr to 1fr column: those widen on the square of the curve, behind the pill. */}
+      <span
+        className={cn(
+          "flex w-(--open) flex-none justify-end overflow-hidden transition-[width]",
+          TAB_MOTION,
+          !selected && "max-sm:w-0",
+        )}
+        style={{ "--open": `var(--label-${index}, max-content)` } as CSSProperties}
+      >
+        <span
+          data-label
+          className={cn(
+            "w-max flex-none pr-3 motion-reduce:transition-none sm:px-[15px]",
+            selected ? "[transition:opacity_180ms_ease]" : "max-sm:opacity-0 [transition:opacity_200ms_ease]",
+          )}
+        >
+          {label}
+        </span>
+      </span>
+    </>
+  );
+}
+
+/**
+ * Sets where the pill and the ghost are headed: the places their tabs will have once settled, read from
+ * the measuring copy, which is laid out at once with no transitions. The pill's clip and the ghost then
+ * move there on the same curve as the tabs. Base UI's own measure of the active tab cannot steer them:
+ * it follows the tab while it is still widening, and would restart the pill's transition every frame.
+ */
+function placeMarks(list: HTMLElement, settled: HTMLElement, ghost: HTMLElement | null) {
+  // Each label's full width first: the settled selected tab is as wide as its own.
+  settled.querySelectorAll("[data-label]").forEach((label, index) => {
+    list.style.setProperty(`--label-${index}`, `${label.getBoundingClientRect().width}px`);
+  });
+  const tabs = Array.from(settled.children);
+  const origin = settled.getBoundingClientRect().left;
+  const place = (name: string, index: number) => {
+    const rect = tabs[index]?.getBoundingClientRect();
+    if (!rect) return;
+    list.style.setProperty(`--${name}-left`, `${rect.left - origin}px`);
+    list.style.setProperty(`--${name}-width`, `${rect.width}px`);
+  };
+  place("pill", tabs.findIndex((tab) => tab.hasAttribute("data-selected")));
+  const hovered = Number(ghost?.dataset.index);
+  if (Number.isInteger(hovered)) place("ghost", hovered);
+}
+
+/**
+ * Sections as tabs, the selected one a white pill. From sm each tab is its label. On a phone each has an
+ * icon too, a tab that is not selected shows only its icon, and as the pill moves the new tab's label
+ * slides out of its icon and the old one's slides back in. All of it moves in 300ms on one curve taken
+ * from X's tabs; the labels the pill covers turn black because a dark copy of the row moves inside it.
+ * A faint ghost follows the pointer.
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
  * The tab row sticks at --tabs-top as the page scrolls (under the name strip below lg); the panels pass
  * under it and fade out. On a touch screen the panels can also be swiped sideways to the next tab.
@@ -59,6 +140,9 @@ export function SectionTabs({
   const root = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const panels = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const settled = useRef<HTMLSpanElement>(null);
+  const ghostMark = useRef<HTMLSpanElement>(null);
 
   // Past the top of the panels, a new tab would open part-way down (or on blank space if it is
   // shorter): bring its start back up under the stuck tab row.
@@ -67,6 +151,29 @@ export function SectionTabs({
     const depth = depthUnder(root.current, bar.current, panels.current);
     if (depth > 0.5) window.scrollBy({ top: -depth, behavior: "instant" });
   };
+
+  const select = (next: string) => {
+    // A ghost under the tab that opens grows with it rather than jumping to its full width.
+    setGhost((last) => last && { ...last, slides: true });
+    setValue(next);
+  };
+
+  // Before the first paint after a change, so the pill and the ghost set off in the same frame as the tabs.
+  useLayoutEffect(() => {
+    if (list.current && settled.current) placeMarks(list.current, settled.current, ghostMark.current);
+  }, [value, ghost?.index]);
+
+  // Fonts arriving or the window crossing a breakpoint resize the labels and the settled tabs: follow them.
+  useEffect(() => {
+    const copy = settled.current;
+    if (!copy || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (list.current) placeMarks(list.current, copy, ghostMark.current);
+    });
+    for (const tab of copy.children) observer.observe(tab);
+    for (const label of copy.querySelectorAll("[data-label]")) observer.observe(label);
+    return () => observer.disconnect();
+  }, []);
 
   const index = Math.max(0, sections.findIndex((section) => section.id === value));
   const swipe = usePanelSwipe({
@@ -78,7 +185,7 @@ export function SectionTabs({
       if (!section) return;
       // Read by the panels: the new one comes in from the side the finger left, not from below.
       root.current?.setAttribute("data-swipe", direction < 0 ? "next" : "prev");
-      setValue(section.id);
+      select(section.id);
       showPanelStart();
     },
   });
@@ -105,10 +212,9 @@ export function SectionTabs({
     };
   }, []);
 
-  const follow = (event: PointerEvent<HTMLElement>) => {
+  const follow = (tab: number) => (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
-    const tab = event.currentTarget;
-    setGhost((last) => ({ x: tab.offsetLeft, width: tab.offsetWidth, shown: true, slides: last?.shown ?? false }));
+    setGhost((last) => ({ index: tab, shown: true, slides: last?.shown ?? false }));
   };
 
   return (
@@ -121,7 +227,7 @@ export function SectionTabs({
         root.current?.removeAttribute("data-swipe");
         swipe.handBack(index);
         swipe.handBack(sections.findIndex((section) => section.id === next));
-        setValue(next);
+        select(next);
         showPanelStart();
       }}
       // A flex column, not a grid: a sticky grid item could not leave its own row.
@@ -146,51 +252,70 @@ export function SectionTabs({
       >
         <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <TabsList
+            ref={list}
             aria-label={label}
             activateOnFocus
             onPointerLeave={() => setGhost((last) => last && { ...last, shown: false })}
             className="relative gap-0.5 rounded-lg bg-white/6 p-0 group-data-horizontal/tabs:h-9 lg:group-data-horizontal/tabs:h-[34px]"
           >
             <span
+              ref={ghostMark}
               aria-hidden
+              data-index={ghost?.index}
               className={cn(
-                "pointer-events-none absolute inset-y-0 left-0 rounded-lg bg-white/6",
+                "pointer-events-none absolute inset-y-0 left-0 w-[var(--ghost-width,0px)] translate-x-[var(--ghost-left,0px)] rounded-lg bg-white/6",
                 ghost?.shown ? "opacity-100" : "opacity-0",
                 ghost?.slides
-                  ? "[transition:opacity_160ms_ease,translate_620ms_var(--ease-spring),width_620ms_var(--ease-spring)]"
+                  ? "[transition:opacity_160ms_ease,translate_300ms_var(--ease-tab),width_300ms_var(--ease-tab)]"
                   : "transition-opacity duration-160",
                 "motion-reduce:transition-none",
               )}
-              style={{ width: ghost?.width ?? 0, translate: `${ghost?.x ?? 0}px 0` }}
             />
-            {sections.map((section) => (
+            {sections.map((section, tab) => (
               <TabsTrigger
                 key={section.id}
                 value={section.id}
-                onPointerEnter={follow}
+                onPointerEnter={follow(tab)}
                 className={cn(
                   TAB_BOX,
-                  "rounded-lg border-0 py-0 text-muted-foreground after:hidden transition-colors duration-200 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
+                  "justify-start gap-0 rounded-lg border-0 p-0 text-muted-foreground after:hidden transition-colors duration-200 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
                   "data-active:bg-transparent data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-transparent group-data-[variant=default]/tabs-list:data-active:shadow-none",
                   "focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot",
                 )}
               >
-                {section.label}
+                <TabFace icon={section.icon} label={section.label} index={tab} selected={section.id === value} />
               </TabsTrigger>
             ))}
+            {/* The row as it will settle, laid out at once: placeMarks reads where the pill and ghost go. */}
+            <span
+              ref={settled}
+              aria-hidden
+              className="pointer-events-none invisible absolute top-0 left-0 flex w-max gap-0.5 [&_*]:transition-none!"
+            >
+              {sections.map((section, tab) => (
+                <span key={section.id} data-selected={section.id === value || undefined} className={TAB_BOX}>
+                  <TabFace icon={section.icon} label={section.label} index={tab} selected={section.id === value} />
+                </span>
+              ))}
+            </span>
             <TabsPrimitive.Indicator
               renderBeforeHydration
               aria-hidden
               className={cn(
                 "pointer-events-none absolute inset-0 z-10 flex gap-0.5 rounded-lg bg-foreground text-background",
-                // Right and bottom come from the tab's size: --active-tab-right/bottom count the list's overflow too.
-                "[clip-path:inset(var(--active-tab-top)_calc(100%-var(--active-tab-left)-var(--active-tab-width))_calc(100%-var(--active-tab-top)-var(--active-tab-height))_var(--active-tab-left)_round_var(--radius-lg))]",
-                "transition-[clip-path] duration-620 ease-spring motion-reduce:transition-none",
+                // Where the pill is headed (placeMarks). Before that runs, as when the page is still loading,
+                // Base UI's measure of the active tab, which is right while nothing moves.
+                "[--pill-l:var(--pill-left,var(--active-tab-left))] [--pill-w:var(--pill-width,var(--active-tab-width))]",
+                // The right inset counts back from the list's own width, which changes as the tabs open and
+                // close; the right edge stays at left + width throughout all the same.
+                "[clip-path:inset(var(--active-tab-top)_calc(100%-var(--pill-l)-var(--pill-w))_calc(100%-var(--active-tab-top)-var(--active-tab-height))_var(--pill-l)_round_var(--radius-lg))]",
+                "transition-[clip-path]",
+                TAB_MOTION,
               )}
             >
-              {sections.map((section) => (
+              {sections.map((section, tab) => (
                 <span key={section.id} className={TAB_BOX}>
-                  {section.label}
+                  <TabFace icon={section.icon} label={section.label} index={tab} selected={section.id === value} />
                 </span>
               ))}
             </TabsPrimitive.Indicator>

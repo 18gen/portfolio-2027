@@ -1,3 +1,5 @@
+import { Newspaper, PenLine, Route, Shapes } from "lucide-react";
+
 import { AskAi } from "@/features/ai/components/ask-ai";
 import { JsonLd } from "@/features/ai/components/json-ld";
 import { profileJsonLd } from "@/features/ai/json-ld";
@@ -95,10 +97,16 @@ export function HomePage({ locale }: { locale: Locale }) {
         }
         className="col-start-1 row-start-2 min-w-0 pt-[clamp(40px,8vw,96px)] lg:col-start-2 lg:row-start-1 lg:pt-0"
         sections={[
-          { id: "biography", label: t.sections.biography, content: <InteractiveBio copy={t.bio} /> },
-          { id: "experience", label: t.sections.experience, content: <ExperienceList experience={EXPERIENCE} locale={locale} /> },
-          { id: "work", label: t.sections.work, content: <WorkList entries={WORK} locale={locale} /> },
-          { id: "articles", label: t.sections.articles, content: <ArticleList entries={ARTICLES} locale={locale} /> },
+          // The pen writes the biography; a route for the path of jobs and schools; shapes for things made.
+          { id: "biography", label: t.sections.biography, icon: <PenLine />, content: <InteractiveBio copy={t.bio} /> },
+          {
+            id: "experience",
+            label: t.sections.experience,
+            icon: <Route />,
+            content: <ExperienceList experience={EXPERIENCE} locale={locale} />,
+          },
+          { id: "work", label: t.sections.work, icon: <Shapes />, content: <WorkList entries={WORK} locale={locale} /> },
+          { id: "articles", label: t.sections.articles, icon: <Newspaper />, content: <ArticleList entries={ARTICLES} locale={locale} /> },
         ]}
       />
     </main>

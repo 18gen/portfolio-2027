@@ -275,6 +275,9 @@ const DATES = "flex h-[18px] items-center justify-between gap-3 font-mono text-[
 /** What sits under those dates: the logo and the words. */
 const UNDER_DATES = "mt-1.5 flex items-start gap-3 @md:mt-0";
 const LINE = "absolute w-0 border-l-3";
+/** main where it is dotted: 3px dots with 3px between them, as wide as LINE. */
+const DOTS =
+  "absolute w-[3px] bg-[radial-gradient(circle_closest-side,var(--branch-main)_calc(100%-0.5px),transparent)] bg-size-[3px_6px] bg-repeat-y opacity-75";
 
 function Chevron({ open, className }: { open: boolean; className?: string }) {
   return (
@@ -303,13 +306,20 @@ function Dot({ lane, size, className, style }: { lane: number; size: number; cla
 /** The graph beside one row, drawn as boxes: lines are borders, curves are rounded corners. */
 function GraphCell({ item, lineOpacity }: { item: TimelineItem; lineOpacity: (job: string) => number }) {
   const marks: ReactNode[] = [];
-  const main = (style: LineStyle, placement: CSSProperties, key: string) =>
+  // Dotted, main is round dots on a 6px beat instead of a dotted border: a border spaces its dots afresh
+  // in each row, so where two rows meet their dots crowd together. These are counted from the edge the
+  // rows share, half a gap from it on either side, so the beat runs on unbroken from one row to the next.
+  const main = (style: LineStyle, placement: CSSProperties, key: "above" | "below") =>
     marks.push(
-      <span
-        key={key}
-        className={LINE}
-        style={{ left: `calc(${laneX(0)} - 1.5px)`, borderLeftStyle: style, borderColor: MAIN, opacity: style === "dotted" ? 0.75 : 1, ...placement }}
-      />,
+      style === "dotted" ? (
+        <span
+          key={key}
+          className={DOTS}
+          style={{ left: `calc(${laneX(0)} - 1.5px)`, backgroundPosition: key === "above" ? "top" : "bottom", ...placement }}
+        />
+      ) : (
+        <span key={key} className={LINE} style={{ left: `calc(${laneX(0)} - 1.5px)`, borderColor: MAIN, ...placement }} />
+      ),
     );
   if (item.above) main(item.above, { top: 0, height: "var(--ny)" }, "above");
   if (item.below) main(item.below, { top: "var(--ny)", bottom: 0 }, "below");

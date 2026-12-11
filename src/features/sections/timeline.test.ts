@@ -59,12 +59,11 @@ describe("buildTimeline with the real experience", () => {
     expect(crossed.map((r) => [r.key, r.crossings])).toEqual([["job-geesehacks", [1]]]);
   });
 
-  it("dots main below the schools still ahead, and nowhere else", () => {
+  it("dots main only from Waterloo up to Hamamatsu: the graduation is settled, the start is not", () => {
     expect(rows.map((r) => [r.above, r.below])).toEqual([
       [undefined, "dotted"],
-      ["dotted", "dotted"],
       ["dotted", "solid"],
-      ...rows.slice(3, -1).map(() => ["solid", "solid"]),
+      ...rows.slice(2, -1).map(() => ["solid", "solid"]),
       ["solid", undefined],
     ]);
   });

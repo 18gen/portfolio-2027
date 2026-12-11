@@ -72,7 +72,7 @@ export interface Timeline {
 
 type Event =
   | { kind: "job" | "start"; job: string; month: number; rank: number }
-  | { kind: "school"; school: string; planned: boolean; month: number; rank: number }
+  | { kind: "school"; school: string; planned: boolean; starting: boolean; month: number; rank: number }
   | { kind: "birth"; month: number; rank: number };
 
 export function buildTimeline({ jobs, schools, born }: TimelineInput): Timeline {
@@ -84,6 +84,7 @@ export function buildTimeline({ jobs, schools, born }: TimelineInput): Timeline 
       kind: "school",
       school: school.id,
       planned: school.status !== "graduated",
+      starting: school.status === "starting",
       month: monthIndex(school.at),
       rank: school.status === "starting" ? 6 : 5,
     });
@@ -124,7 +125,9 @@ export function buildTimeline({ jobs, schools, born }: TimelineInput): Timeline 
   });
   const ids = jobs.map((job) => job.id);
   const runsThrough = (job: string, index: number) => endRow.get(job)! < index && index < startRow.get(job)!;
-  const mainStyle = (event: Event): LineStyle => (event.kind === "school" && event.planned ? "dotted" : "solid");
+  // Dotted only on the way to a school not yet begun. A school still being finished has its graduation
+  // settled, so the line up to it is solid, though its point stays open until the day.
+  const mainStyle = (event: Event): LineStyle => (event.kind === "school" && event.starting ? "dotted" : "solid");
 
   const rows = events.map((event, index): TimelineRow => {
     const next = events[index + 1];
@@ -134,7 +137,6 @@ export function buildTimeline({ jobs, schools, born }: TimelineInput): Timeline 
     const base: RowBase = {
       key: event.kind === "school" ? `school-${event.school}` : own ? `${event.kind}-${own}` : "birth",
       month: event.month,
-      // A line is dotted below a school that is still ahead.
       above: index > 0 ? mainStyle(events[index - 1]) : undefined,
       below: next ? mainStyle(event) : undefined,
       through: ids.filter((job) => runsThrough(job, index)),

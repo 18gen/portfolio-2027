@@ -40,12 +40,12 @@ export function ProfileHeader({
               className="rounded-full object-cover"
             />
           ) : (
-            <AvatarFallback className="bg-white/10 text-[13px] font-medium tracking-wide text-foreground">
+            <AvatarFallback className="bg-white/10 text-[length:calc(13px*var(--phone-zoom))] font-medium tracking-wide text-foreground">
               {profile.initials}
             </AvatarFallback>
           )}
         </Avatar>
-        <h1 className={cn("min-w-0 text-[22px] leading-tight font-medium tracking-[-0.01em] lg:text-xl", nameClassName)}>{profile.name[locale]}</h1>
+        <h1 className={cn("min-w-0 text-[length:calc(22px*var(--phone-zoom))] leading-tight font-medium tracking-[-0.01em] lg:text-xl", nameClassName)}>{profile.name[locale]}</h1>
       </div>
 
       <div className="flex items-center justify-between gap-3">

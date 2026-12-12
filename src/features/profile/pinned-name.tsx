@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /** The photo (28px) and a 10px gap: how far the name moves over once it sticks. */
-const NAME_SHIFT = "group-data-stuck/pin:translate-x-[38px]";
+const NAME_SHIFT = "group-data-stuck/pin:translate-x-[calc(38px*var(--phone-zoom))]";
 
 /**
  * The name that stays at the top of the window below lg, a black strip as wide as the window (the page
@@ -58,7 +58,8 @@ export function PinnedName({
         // Above the tab row (z-30), so the black the row draws above itself stays under the strip; below
         // the Ask AI menu (z-40).
         "group/pin sticky top-0 z-35 mx-[calc(-1*var(--page-x))] bg-background px-(--page-x) py-2",
-        "text-[22px] leading-7 font-medium tracking-[-0.01em]",
+        // As large as the profile's own name, which it is drawn over.
+        "phone-zoom text-[length:calc(22px*var(--phone-zoom))] leading-7 font-medium tracking-[-0.01em]",
         className,
       )}
     >
@@ -73,7 +74,9 @@ export function PinnedName({
           // The profile photo's own sizes, so the browser reuses the file it already has.
           <Image src={photo} alt="" fill sizes="(min-width: 1024px) 112px, 80px" className="object-cover" />
         ) : (
-          <span className="flex size-full items-center justify-center bg-white/10 text-[11px] tracking-wide">{initials}</span>
+          <span className="flex size-full items-center justify-center bg-white/10 text-[length:calc(11px*var(--phone-zoom))] tracking-wide">
+            {initials}
+          </span>
         )}
       </span>
       {/* Only as wide as the name: a box as wide as the strip would reach past the window once moved. */}

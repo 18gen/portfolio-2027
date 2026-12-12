@@ -153,14 +153,14 @@ export function AskAi({ copy, prompt, profileHref }: { copy: AskAiCopy; prompt: 
         </a>
         <button type="button" className={item} onClick={() => void copyPrompt()}>
           {copy.claude}
-          <span className="font-mono text-[11px] whitespace-nowrap text-muted-foreground">
+          <span className="font-mono text-[length:calc(11px*var(--phone-zoom))] whitespace-nowrap text-muted-foreground">
             {note && (note === "copied" ? copy.copied : copy.copyFailed)}
           </span>
         </button>
         <div aria-hidden className="mx-1 my-1.5 h-px bg-white/8" />
         <a href={profileHref} className={item}>
           {copy.open}
-          <span aria-hidden className="font-mono text-[11px] text-muted-foreground">
+          <span aria-hidden className="font-mono text-[length:calc(11px*var(--phone-zoom))] text-muted-foreground">
             /ai
           </span>
         </a>

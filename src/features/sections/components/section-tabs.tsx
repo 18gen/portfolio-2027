@@ -21,7 +21,7 @@ export interface Section {
  * The box of a tab, of its dark copy inside the pill and of its measuring copy, so all three line up.
  * No padding: the icon's margins make the square, and the label carries its own right padding.
  */
-const TAB_BOX = "flex h-9 flex-none items-center text-[15px] font-medium whitespace-nowrap lg:h-[34px]";
+const TAB_BOX = "flex h-9 flex-none items-center text-[length:calc(15px*var(--phone-zoom))] font-medium whitespace-nowrap lg:h-[34px]";
 
 /**
  * The tabs open and close, and the pill and ghost move, on this one curve and length, so the pill and the
@@ -74,7 +74,7 @@ function TabFace({ icon, label, index, selected }: { icon: ReactNode; label: str
       <span
         className={cn(
           "flex w-(--open) flex-none justify-end overflow-hidden transition-[width]",
-          "max-sm:-ml-3 max-sm:box-content max-sm:pl-3 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_12px)]",
+          "max-sm:-ml-3 max-sm:box-content max-sm:pl-3 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_calc(var(--spacing)*3))]",
           TAB_MOTION,
           !selected && "max-sm:w-0",
         )}
@@ -128,6 +128,7 @@ function placeMarks(list: HTMLElement, settled: HTMLElement, ghost: HTMLElement 
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
  * The tab row sticks at --tabs-top as the page scrolls (under the name strip below lg); the panels pass
  * under it and fade out. On a touch screen the panels can also be swiped sideways to the next tab.
+ * On a phone the row is shown larger like the profile above it (phone-zoom); the panels are not.
  */
 export function SectionTabs({
   sections,
@@ -256,7 +257,7 @@ export function SectionTabs({
           "after:bg-[linear-gradient(to_bottom,var(--color-background)_var(--tabs-band,0px),transparent)]",
         )}
       >
-        <div className="flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="phone-zoom flex max-w-160 flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <TabsList
             ref={list}
             aria-label={label}

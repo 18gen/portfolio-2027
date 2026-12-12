@@ -50,10 +50,30 @@
 
   /* The page's left and right margin below lg; the name strip there reaches past it to the window's edges. */
   --page-x: clamp(24px, 6vw, 96px);
+  /* How much larger the profile, the name strip and the tab row are shown on a phone (phone-zoom, below). */
+  --phone-zoom: 1;
   /* Where things stop as the page scrolls: the profile on wide screens, and the tab row. Below lg the
      tab row stops under the name strip at the window's top (py-2 around a 28px line). */
   --page-top: clamp(48px, 12vh, 140px);
   --tabs-top: 44px;
+}
+
+/* A phone (below sm). The name strip is shown larger, so the tab row stops as much lower. */
+@media (width < 40rem) {
+  :root {
+    --phone-zoom: 1.03;
+    --tabs-top: calc(44px * var(--phone-zoom));
+  }
+}
+
+/*
+ * Shows a part of the page --phone-zoom larger: Tailwind's spacing and text size inside it are scaled, and
+ * the few sizes written in px there multiply by --phone-zoom themselves. What the tabs hold keeps its size.
+ * Not CSS zoom: iPhone Safari zooms px but not rem, and browsers disagree on what zoomed parts measure.
+ */
+@utility phone-zoom {
+  --spacing: calc(0.25rem * var(--phone-zoom));
+  --text-sm: calc(0.875rem * var(--phone-zoom));
 }
 
 /* On wide screens the tab row stops level with the profile beside it, so it never moves. */

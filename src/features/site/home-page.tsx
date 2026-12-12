@@ -38,7 +38,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         Below lg the name stays at the top of the window (with the photo popping in beside it) and the tab
         row stops under it. A sticky element cannot leave its parent, so this copy spans the whole grid
         column, drawn exactly over the profile's own name (photo 80px + gap 16px, less its own 8px top
-        padding), which is then made invisible.
+        padding), which is then made invisible. On a phone both are shown larger alike (phone-zoom).
         It reaches both edges of the window in solid black, so iPhone Safari paints its status bar black
         too: Safari never draws sticky content above the window's top edge, and otherwise shows the page
         scrolling behind the clock.
@@ -50,7 +50,7 @@ export function HomePage({ locale }: { locale: Locale }) {
         className="col-start-1 row-span-full mt-22 self-start lg:hidden"
       />
       {/* Placed by hand: the name above shares their column, so automatic placement would push them aside. */}
-      <aside className="col-start-1 row-start-1 lg:sticky lg:top-(--page-top) lg:self-start">
+      <aside className="phone-zoom col-start-1 row-start-1 lg:sticky lg:top-(--page-top) lg:self-start">
         <ProfileHeader
           profile={PROFILE}
           locale={locale}
@@ -75,7 +75,7 @@ export function HomePage({ locale }: { locale: Locale }) {
               prompt={t.askAi.prompt(siteUrl(aiPath))}
               profileHref={aiPath}
             />
-            <p className="font-mono text-[13px] leading-[18px] text-muted-foreground lg:text-xs">
+            <p className="font-mono text-[length:calc(13px*var(--phone-zoom))] leading-[calc(18px*var(--phone-zoom))] text-muted-foreground lg:text-xs">
               {t.askAi.footnote}:{" "}
               <a href={aiPath} className={FOOT_LINK}>
                 /ai

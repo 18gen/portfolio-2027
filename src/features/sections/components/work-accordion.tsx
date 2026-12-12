@@ -30,15 +30,20 @@ interface Rect {
   h: number;
 }
 
-interface Flight {
-  id: string;
-  /** Which of the two ghosts carries it: one for the row that opens, one for the row that closes. */
-  ghost: 0 | 1;
+interface Path {
   from: Rect;
   /** Read every frame: the target keeps moving while the panels around it open and close. */
   to: () => Rect;
+}
+
+interface Flight extends Path {
+  id: string;
+  /** Which of the two ghosts carries it: one for the row that opens, one for the row that closes. */
+  ghost: 0 | 1;
   radius: readonly [number, number];
   ms: number;
+  /** The event line, which flies beside the picture between the title and the top of the description. */
+  line: Path | null;
 }
 
 /** --ease-calm in globals.css, for the frames drawn in script. */
@@ -77,10 +82,11 @@ function enters(open: boolean): string {
 }
 
 /**
- * Projects as an accordion. A closed row shows a thumbnail and the title, which has the rest of the row.
+ * Projects as an accordion. A closed row shows a thumbnail and the title, with the event and year under it.
  * Opening it carries the thumbnail into the panel, where it grows into the left half while the
- * description, with the tools, fills the right; the trigger keeps only the title. The picture travels as a ghost over
- * the list, drawn each frame toward wherever its target is, on a curve that settles without overshoot.
+ * description, with the tools, fills the right; the event line flies alongside to the top of the description,
+ * and the trigger keeps only the title. Picture and line travel as ghosts over the list, drawn each frame
+ * toward wherever their targets are, on a curve that settles without overshoot.
  */
 export function WorkAccordion({
   items,
@@ -95,7 +101,11 @@ export function WorkAccordion({
   const root = useRef<HTMLDivElement>(null);
   const thumbs = useRef(new Map<string, HTMLElement>());
   const media = useRef(new Map<string, HTMLElement>());
+  /** The event line under each title, and its place at the top of each description. */
+  const titleLines = useRef(new Map<string, HTMLElement>());
+  const panelLines = useRef(new Map<string, HTMLElement>());
   const ghosts = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
+  const lineGhosts = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
   const carrying = useRef<[string | null, string | null]>([null, null]);
   const frames = useRef<number[]>([]);
 
@@ -104,12 +114,13 @@ export function WorkAccordion({
     return () => pending.forEach((frame) => cancelAnimationFrame(frame));
   }, []);
 
-  // A ghost hides in the same frame as the picture it stood in for appears again.
+  // A ghost hides in the same frame as the picture or line it stood in for appears again.
   useLayoutEffect(() => {
     carrying.current.forEach((id, index) => {
-      const ghost = ghosts.current[index];
-      if (id && !flying.has(id) && ghost) {
-        ghost.style.opacity = "0";
+      if (id && !flying.has(id)) {
+        [ghosts.current[index], lineGhosts.current[index]].forEach((ghost) => {
+          if (ghost) ghost.style.opacity = "0";
+        });
         carrying.current[index] = null;
       }
     });
@@ -121,11 +132,15 @@ export function WorkAccordion({
     if (!ghost || !item) return;
     ghost.style.backgroundImage = `url("${item.poster}")`;
     carrying.current[flight.ghost] = flight.id;
+    const line = flight.line;
+    const lineGhost = lineGhosts.current[flight.ghost];
+    if (line && lineGhost) lineGhost.replaceChildren(item.meta);
 
+    // While a panel is still hidden what is in it has no size yet; keep heading for the last known spot.
     let target = flight.from;
+    let lineTarget = line?.from;
     const draw = (t: number) => {
       const next = flight.to();
-      // While a panel is still hidden its picture has no size yet; keep heading for the last known spot.
       if (next.w >= 1) target = next;
       const p = calm(t);
       const a = flight.from;
@@ -134,6 +149,15 @@ export function WorkAccordion({
       ghost.style.borderRadius = `${flight.radius[0] + (flight.radius[1] - flight.radius[0]) * p}px`;
       ghost.style.transform = `translate(${a.x + (target.x - a.x) * p}px, ${a.y + (target.y - a.y) * p}px)`;
       ghost.style.opacity = "1";
+      if (line && lineGhost && lineTarget) {
+        const nextLine = line.to();
+        if (nextLine.w >= 1) lineTarget = nextLine;
+        const b = line.from;
+        // Only the width eases; the words wrap to it, so a long line may break mid-flight, never at rest.
+        lineGhost.style.width = `${b.w + (lineTarget.w - b.w) * p}px`;
+        lineGhost.style.transform = `translate(${b.x + (lineTarget.x - b.x) * p}px, ${b.y + (lineTarget.y - b.y) * p}px)`;
+        lineGhost.style.opacity = "1";
+      }
     };
 
     // The clock starts on the first frame; until then the ghost waits where the picture was.
@@ -162,7 +186,7 @@ export function WorkAccordion({
 
     frames.current.forEach((frame) => cancelAnimationFrame(frame));
     frames.current = [];
-    ghosts.current.forEach((ghost) => {
+    [...ghosts.current, ...lineGhosts.current].forEach((ghost) => {
       if (ghost) ghost.style.opacity = "0";
     });
     carrying.current = [null, null];
@@ -179,16 +203,20 @@ export function WorkAccordion({
       const own = element.getBoundingClientRect();
       return { x: own.left - origin.left, y: own.top - origin.top, w: own.width, h: own.height };
     };
+    const path = (from: HTMLElement | undefined, to: HTMLElement | undefined): Path | null =>
+      from && to ? { from: rect(from), to: () => rect(to) } : null;
     const flights: Flight[] = [];
     const nextThumb = next ? thumbs.current.get(next) : undefined;
     const nextMedia = next ? media.current.get(next) : undefined;
     if (next && nextThumb && nextMedia) {
-      flights.push({ id: next, ghost: 0, from: rect(nextThumb), to: () => rect(nextMedia), radius: [6, 10], ms: OPEN_MS });
+      const line = path(titleLines.current.get(next), panelLines.current.get(next));
+      flights.push({ id: next, ghost: 0, from: rect(nextThumb), to: () => rect(nextMedia), radius: [6, 10], ms: OPEN_MS, line });
     }
     const previousThumb = previous ? thumbs.current.get(previous) : undefined;
     const previousMedia = previous ? media.current.get(previous) : undefined;
     if (previous && previousThumb && previousMedia) {
-      flights.push({ id: previous, ghost: 1, from: rect(previousMedia), to: () => rect(previousThumb), radius: [10, 6], ms: CLOSE_MS });
+      const line = path(panelLines.current.get(previous), titleLines.current.get(previous));
+      flights.push({ id: previous, ghost: 1, from: rect(previousMedia), to: () => rect(previousThumb), radius: [10, 6], ms: CLOSE_MS, line });
     }
 
     setOpen(next);
@@ -235,16 +263,39 @@ export function WorkAccordion({
                       )}
                     />
                   </span>
-                  <span
-                    className={cn(
-                      // Beside the thumbnail on a phone a long Japanese phrase may not fit on one line: break
-                      // anywhere, as Safari does, not between whole phrases (Chrome), which could overflow.
-                      // wrap-anywhere does the same for a long English word.
-                      "min-w-0 flex-1 text-[17px] leading-6 font-medium [word-break:normal] wrap-anywhere transition-colors duration-160 lg:text-base lg:leading-[22px]",
-                      isOpen ? "text-foreground" : "text-[#e4e4e7] group-hover/trigger:text-foreground",
-                    )}
-                  >
-                    {item.title}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span
+                      className={cn(
+                        // Beside the thumbnail on a phone a long Japanese phrase may not fit on one line: break
+                        // anywhere, as Safari does, not between whole phrases (Chrome), which could overflow.
+                        // wrap-anywhere does the same for a long English word.
+                        "text-[17px] leading-6 font-medium [word-break:normal] wrap-anywhere transition-colors duration-160 lg:text-base lg:leading-[22px]",
+                        isOpen ? "text-foreground" : "text-[#e4e4e7] group-hover/trigger:text-foreground",
+                      )}
+                    >
+                      {item.title}
+                    </span>
+                    {/* The event line folds away as it leaves for the description, so the title settles in the middle. */}
+                    <span
+                      className={cn(
+                        "grid transition-[grid-template-rows] ease-calm motion-reduce:transition-none",
+                        isOpen ? "grid-rows-[0fr] duration-700" : "grid-rows-[1fr] duration-580",
+                      )}
+                    >
+                      <span className="min-h-0 overflow-hidden">
+                        <span
+                          ref={(element) => {
+                            if (element) titleLines.current.set(item.id, element);
+                            return () => {
+                              titleLines.current.delete(item.id);
+                            };
+                          }}
+                          className={cn("block font-mono text-[13px] leading-5 text-muted-foreground", (isOpen || isFlying) && "invisible")}
+                        >
+                          {item.meta}
+                        </span>
+                      </span>
+                    </span>
                   </span>
                   <span aria-hidden className="flex w-7 flex-none justify-end text-muted-foreground">
                     <ChevronDown
@@ -292,7 +343,17 @@ export function WorkAccordion({
                     )}
                   </div>
                   <div className="flex min-w-0 flex-col gap-3.5">
-                    <p className={cn("font-mono text-[13px] leading-5 text-muted-foreground", enters(isOpen))}>{item.meta}</p>
+                    <p
+                      ref={(element) => {
+                        if (element) panelLines.current.set(item.id, element);
+                        return () => {
+                          panelLines.current.delete(item.id);
+                        };
+                      }}
+                      className={cn("font-mono text-[13px] leading-5 text-muted-foreground", (!isOpen || isFlying) && "invisible")}
+                    >
+                      {item.meta}
+                    </p>
                     <p className={cn("text-base leading-[26px] text-pretty text-[#d4d4d8] lg:text-[15px] lg:leading-6", enters(isOpen))}>{item.summary}</p>
                     <ul aria-label={labels.builtWith} className={cn("flex flex-wrap gap-1.5", enters(isOpen))}>
                       {item.tech.map((name) => (
@@ -336,6 +397,16 @@ export function WorkAccordion({
           }}
           aria-hidden
           className="pointer-events-none absolute top-0 left-0 z-10 size-0 bg-[#0b0b0c] bg-cover bg-center opacity-0 will-change-transform"
+        />
+      ))}
+      {([0, 1] as const).map((index) => (
+        <div
+          key={index}
+          ref={(element) => {
+            lineGhosts.current[index] = element;
+          }}
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-0 z-10 font-mono text-[13px] leading-5 text-muted-foreground opacity-0 will-change-transform"
         />
       ))}
     </div>

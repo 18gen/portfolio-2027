@@ -1,11 +1,11 @@
 /**
- * On a phone the whole page is shown 8% larger: words, icons, buttons and margins alike, as if the browser
- * were zoomed in. It is done with the viewport, not CSS zoom: laying the page out for a window 8% narrower
- * (361px on a 390px iPhone) makes the phone scale it up to fill the screen. Every length then stays a plain
+ * On a phone the whole page is shown 3% larger: words, icons, buttons and margins alike, as if the browser
+ * were zoomed in. It is done with the viewport, not CSS zoom: laying the page out for a window 3% narrower
+ * (379px on a 390px iPhone) makes the phone scale it up to fill the screen. Every length then stays a plain
  * CSS pixel, so the code that measures the page (the pill under the tabs, swiping, writing with ⊕) needs
  * nothing new, where CSS zoom would have each browser report positions its own way.
  */
-export const PHONE_ZOOM = 1.08;
+export const PHONE_ZOOM = 1.03;
 
 /** Screens narrower than this are phones: the same 640px (sm) below which a tab shows only its icon. */
 export const PHONE_MAX = 640;

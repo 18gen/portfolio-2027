@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { PHONE_ZOOM_SCRIPT, phoneViewport } from "./phone-zoom";
 
 describe("phoneViewport", () => {
-  it("lays a phone out 8% narrower, so it is shown 8% larger", () => {
-    expect(phoneViewport(390)).toBe("width=361");
-    expect(phoneViewport(375)).toBe("width=347");
-    expect(phoneViewport(440)).toBe("width=407");
-    expect(phoneViewport(639)).toBe("width=592");
+  it("lays a phone out 3% narrower, so it is shown 3% larger", () => {
+    expect(phoneViewport(390)).toBe("width=379");
+    expect(phoneViewport(375)).toBe("width=364");
+    expect(phoneViewport(440)).toBe("width=427");
+    expect(phoneViewport(639)).toBe("width=620");
   });
 
   it("leaves anything from 640px as it is", () => {

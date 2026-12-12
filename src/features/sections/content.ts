@@ -53,7 +53,7 @@ export interface WorkEntry extends Entry {
   summary: Localized;
   /** Where and when it was made. */
   meta: Localized;
-  /** Languages and tools: the tooltip on the closed row, the chips in the open one. */
+  /** Languages and tools, as chips in the open row. */
   tech: readonly string[];
   /** A 16:9 still in /public. It is the row's thumbnail and the picture that moves into the open panel. */
   poster: string;

@@ -77,9 +77,9 @@ function enters(open: boolean): string {
 }
 
 /**
- * Projects as an accordion. A closed row shows a thumbnail, the title and a tooltip with the tools.
+ * Projects as an accordion. A closed row shows a thumbnail and the title, which has the rest of the row.
  * Opening it carries the thumbnail into the panel, where it grows into the left half while the
- * description fills the right; the trigger keeps only the title. The picture travels as a ghost over
+ * description, with the tools, fills the right; the trigger keeps only the title. The picture travels as a ghost over
  * the list, drawn each frame toward wherever its target is, on a curve that settles without overshoot.
  */
 export function WorkAccordion({
@@ -91,7 +91,6 @@ export function WorkAccordion({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [flying, setFlying] = useState<ReadonlySet<string>>(() => new Set());
-  const [tip, setTip] = useState<string | null>(null);
 
   const root = useRef<HTMLDivElement>(null);
   const thumbs = useRef(new Map<string, HTMLElement>());
@@ -203,107 +202,60 @@ export function WorkAccordion({
         {items.map((item) => {
           const isOpen = open === item.id;
           const isFlying = flying.has(item.id);
-          const tipShown = tip === item.id && !isOpen;
-          const tipId = `work-tip-${item.id}`;
           return (
             <AccordionItem key={item.id} value={item.id} className="border-white/8">
-              <div className="relative">
-                <AccordionPrimitive.Header className="m-0">
-                  <AccordionPrimitive.Trigger
-                    className={cn(
-                      "group/trigger flex min-h-18 w-full cursor-pointer items-center rounded-sm py-[9px] text-left",
-                      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-hot",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex flex-none overflow-hidden rounded-md transition-[width,margin] ease-calm motion-reduce:transition-none",
-                        isOpen ? "mr-0 w-0 duration-700" : "mr-4 w-(--thumb) duration-580",
-                      )}
-                    >
-                      <Image
-                        ref={(element) => {
-                          if (element) thumbs.current.set(item.id, element);
-                          return () => {
-                            thumbs.current.delete(item.id);
-                          };
-                        }}
-                        src={item.poster}
-                        alt=""
-                        width={960}
-                        height={540}
-                        unoptimized
-                        className={cn(
-                          "block aspect-video w-(--thumb) max-w-none flex-none rounded-md bg-[#0b0b0c] object-cover outline-1 -outline-offset-1 outline-white/10",
-                          isOpen || isFlying ? "opacity-0" : "opacity-82 transition-opacity duration-160 group-hover/trigger:opacity-100",
-                        )}
-                      />
-                    </span>
-                    <span
-                      className={cn(
-                        // Beside the thumbnail and the stack on a phone there is room for about seven Japanese
-                        // characters: break anywhere, as Safari does, not between whole phrases (Chrome), which
-                        // could not fit. wrap-anywhere does the same for a long English word.
-                        "min-w-0 flex-1 text-[17px] leading-6 font-medium [word-break:normal] wrap-anywhere transition-colors duration-160 lg:text-base lg:leading-[22px]",
-                        isOpen ? "text-foreground" : "pr-28 text-[#e4e4e7] group-hover/trigger:text-foreground",
-                      )}
-                    >
-                      {item.title}
-                    </span>
-                    <span aria-hidden className="flex w-7 flex-none justify-end text-muted-foreground">
-                      <ChevronDown
-                        className={cn(
-                          "size-4 transition-transform duration-700 ease-calm motion-reduce:transition-none",
-                          isOpen && "rotate-180",
-                        )}
-                      />
-                    </span>
-                  </AccordionPrimitive.Trigger>
-                </AccordionPrimitive.Header>
-
-                {/* Outside the trigger, so the tooltip's button is not nested in another button. */}
-                <span
+              <AccordionPrimitive.Header className="m-0">
+                <AccordionPrimitive.Trigger
                   className={cn(
-                    "absolute top-1/2 right-9 -translate-y-1/2",
-                    isOpen
-                      ? "invisible opacity-0 [transition:opacity_120ms_ease,visibility_0s_linear_120ms]"
-                      : "visible opacity-100 [transition:opacity_220ms_ease_200ms,visibility_0s]",
+                    "group/trigger flex min-h-18 w-full cursor-pointer items-center rounded-sm py-[9px] text-left",
+                    "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-hot",
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-describedby={tipId}
-                    onPointerEnter={() => setTip(item.id)}
-                    onPointerLeave={() => setTip(null)}
-                    onFocus={() => setTip(item.id)}
-                    onBlur={() => setTip(null)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setTip(null);
-                    }}
-                    className={cn(
-                      "inline-flex h-7 cursor-default items-center rounded-md px-2 font-mono text-xs transition-colors duration-140",
-                      "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-hot",
-                      tipShown ? "bg-white/8 text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    <span className="sr-only">{labels.builtWith}: </span>
-                    {item.tech.length > 1 ? `${item.tech[0]} +${item.tech.length - 1}` : item.tech[0]}
-                  </button>
                   <span
-                    id={tipId}
-                    role="tooltip"
                     className={cn(
-                      "pointer-events-none absolute right-0 bottom-[calc(100%+6px)] z-20 origin-bottom-right rounded-md bg-foreground px-2.5 py-1.5",
-                      "text-xs leading-4 font-medium whitespace-nowrap text-background shadow-[0_10px_28px_rgba(0,0,0,0.55)]",
-                      tipShown
-                        ? "translate-y-0 scale-100 opacity-100 [transition:opacity_140ms_ease,translate_420ms_var(--ease-calm),scale_420ms_var(--ease-calm)]"
-                        : "translate-y-1 scale-97 opacity-0 [transition:opacity_140ms_ease,translate_140ms_ease,scale_140ms_ease]",
+                      "flex flex-none overflow-hidden rounded-md transition-[width,margin] ease-calm motion-reduce:transition-none",
+                      isOpen ? "mr-0 w-0 duration-700" : "mr-4 w-(--thumb) duration-580",
                     )}
                   >
-                    {item.tech.join(" · ")}
+                    <Image
+                      ref={(element) => {
+                        if (element) thumbs.current.set(item.id, element);
+                        return () => {
+                          thumbs.current.delete(item.id);
+                        };
+                      }}
+                      src={item.poster}
+                      alt=""
+                      width={960}
+                      height={540}
+                      unoptimized
+                      className={cn(
+                        "block aspect-video w-(--thumb) max-w-none flex-none rounded-md bg-[#0b0b0c] object-cover outline-1 -outline-offset-1 outline-white/10",
+                        isOpen || isFlying ? "opacity-0" : "opacity-82 transition-opacity duration-160 group-hover/trigger:opacity-100",
+                      )}
+                    />
                   </span>
-                </span>
-              </div>
+                  <span
+                    className={cn(
+                      // Beside the thumbnail on a phone a long Japanese phrase may not fit on one line: break
+                      // anywhere, as Safari does, not between whole phrases (Chrome), which could overflow.
+                      // wrap-anywhere does the same for a long English word.
+                      "min-w-0 flex-1 text-[17px] leading-6 font-medium [word-break:normal] wrap-anywhere transition-colors duration-160 lg:text-base lg:leading-[22px]",
+                      isOpen ? "text-foreground" : "text-[#e4e4e7] group-hover/trigger:text-foreground",
+                    )}
+                  >
+                    {item.title}
+                  </span>
+                  <span aria-hidden className="flex w-7 flex-none justify-end text-muted-foreground">
+                    <ChevronDown
+                      className={cn(
+                        "size-4 transition-transform duration-700 ease-calm motion-reduce:transition-none",
+                        isOpen && "rotate-180",
+                      )}
+                    />
+                  </span>
+                </AccordionPrimitive.Trigger>
+              </AccordionPrimitive.Header>
 
               <AccordionPrimitive.Panel
                 className={cn(

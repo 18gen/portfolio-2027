@@ -27,7 +27,7 @@ const TAB_BOX = "flex h-9 flex-none items-center text-[15px] font-medium whitesp
  * The tabs open and close, and the pill and ghost move, on this one curve and length, so the pill and the
  * tab it lands on keep the same edges, and a label's right edge rides its tab's.
  */
-const TAB_MOTION = "duration-300 ease-tab motion-reduce:transition-none";
+const TAB_MOTION = "duration-380 ease-tab motion-reduce:transition-none";
 
 /** Under the stuck tab row, a black band this tall opens above the fade, so the panels keep their distance. */
 const BAND_MAX = 12;
@@ -50,8 +50,10 @@ interface Ghost {
  * What a tab shows. From sm, where there is room, its label alone, as the tabs always were. Narrower, as on
  * a phone, an icon before it, and a tab that is not selected shows its icon alone, in a square. There, as
  * in X's tabs, the label comes out from behind the icon as the tab widens and goes back under it as it
- * narrows: it sits at the right of a box that opens to its width (--label-N, measured by placeMarks) and
- * is cut at the box's left, so its end shows first. It brightens on the way out and dims on the way back.
+ * narrows: it sits at the right of a box that opens to its width (--label-N, measured by placeMarks), so
+ * its end shows first. The box reaches 12px back under the icon and fades in over that stretch, so
+ * the letters melt into the icon instead of being cut off; at rest the stretch is empty. The label
+ * brightens on the way out and dims on the way back.
  */
 function TabFace({ icon, label, index, selected }: { icon: ReactNode; label: string; index: number; selected: boolean }) {
   return (
@@ -66,10 +68,13 @@ function TabFace({ icon, label, index, selected }: { icon: ReactNode; label: str
       >
         {icon}
       </span>
-      {/* A width in pixels, not a 0fr to 1fr column: those widen on the square of the curve, behind the pill. */}
+      {/* A width in pixels, not a 0fr to 1fr column: those widen on the square of the curve, behind the pill.
+          On a phone the faded stretch is 12px of padding outside that width, pulled back by as much (-ml-3),
+          so the tab is as wide as without it. */}
       <span
         className={cn(
           "flex w-(--open) flex-none justify-end overflow-hidden transition-[width]",
+          "max-sm:-ml-3 max-sm:box-content max-sm:pl-3 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_12px)]",
           TAB_MOTION,
           !selected && "max-sm:w-0",
         )}
@@ -79,7 +84,7 @@ function TabFace({ icon, label, index, selected }: { icon: ReactNode; label: str
           data-label
           className={cn(
             "w-max flex-none pr-3 motion-reduce:transition-none sm:px-[15px]",
-            selected ? "[transition:opacity_180ms_ease]" : "max-sm:opacity-0 [transition:opacity_200ms_ease]",
+            selected ? "[transition:opacity_220ms_ease]" : "max-sm:opacity-0 [transition:opacity_300ms_ease]",
           )}
         >
           {label}
@@ -116,8 +121,9 @@ function placeMarks(list: HTMLElement, settled: HTMLElement, ghost: HTMLElement 
 /**
  * Sections as tabs, the selected one a white pill. From sm each tab is its label. On a phone each has an
  * icon too, a tab that is not selected shows only its icon, and as the pill moves the new tab's label
- * slides out of its icon and the old one's slides back in. All of it moves in 300ms on one curve taken
- * from X's tabs; the labels the pill covers turn black because a dark copy of the row moves inside it.
+ * slides out of its icon and the old one's slides back in, melting into it at a soft edge. All of it
+ * moves in 380ms on one curve; the labels the pill covers turn black because a dark copy of the row
+ * moves inside it.
  * A faint ghost follows the pointer.
  * Every panel is rendered on the server and kept mounted, so their text is in the page's HTML.
  * The tab row sticks at --tabs-top as the page scrolls (under the name strip below lg); the panels pass
@@ -266,7 +272,7 @@ export function SectionTabs({
                 "pointer-events-none absolute inset-y-0 left-0 w-[var(--ghost-width,0px)] translate-x-[var(--ghost-left,0px)] rounded-lg bg-white/6",
                 ghost?.shown ? "opacity-100" : "opacity-0",
                 ghost?.slides
-                  ? "[transition:opacity_160ms_ease,translate_300ms_var(--ease-tab),width_300ms_var(--ease-tab)]"
+                  ? "[transition:opacity_160ms_ease,translate_380ms_var(--ease-tab),width_380ms_var(--ease-tab)]"
                   : "transition-opacity duration-160",
                 "motion-reduce:transition-none",
               )}
